@@ -1,3 +1,5 @@
+import { instruments } from './instruments.js'
+import { drumHeads } from './kits.js'
 import { surfaces } from './surfaces.js'
 import { makeMaterials } from './material.js'
 import { pressings } from './pressings.js'
@@ -62,7 +64,7 @@ export function makeBank(section) {
   if (section === 'rhythm') {
     body('foot', 61, 0.84, 13)
     sound(
-      'thud',
+      'twoStepKick',
       0.49,
       (t) => {
         const phase = 39.35 * t + 1.71 * (1 - exp(-t * 56)) + 0.41 * (1 - exp(-t * 443))
@@ -509,5 +511,7 @@ export function makeBank(section) {
       )
     }
   }
+  if (section === 'rhythm') drumHeads(sound, noise, resonator)
+  if (section === 'texture') instruments(sound, noise, hz, resonator)
   return b
 }

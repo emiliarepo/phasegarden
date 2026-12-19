@@ -1,90 +1,58 @@
-const rootPitch = [0.99, 0.92, 1.139, 0.96, 1.08, 1.016, 1.025, 0.905]
-const backbeats = [
-  ['crush0', 1.18, 'hands', 1.04],
-  ['skin', 0.82, 'hands', 0.83],
-  null,
-  ['crush1', 0.91, 'dust1', 0.78],
-  ['snap', 1.13, 'crush0', 1.13],
-  ['crush1', 1.12, 'kiss', 0.76],
-  ['snap', 0.94, 'latch', 0.78],
-  ['dust1', 0.58, 'foot', 0.74],
-]
-const hats = ['foil', 'dust1', 'foil', 'splash', 'sand', 'dust0', 'sand', 'splash']
-const pitched = ['fold1', 'wire', 'suction', 'vapor', 'zip', 'rubber', 'splash', 'fold5']
+const pitched = {
+  twoStep: 'fold1',
+  undertow: 'wire',
+  murmuration: 'vapor',
+  circuit: 'rubber',
+  whiteout: 'fold5',
+}
 export function percussion({ samples, play, rand, pitch }) {
   function rush(index, velocity, speed, pan) {
     const start = Math.floor(((index + (speed < 0 ? 0.96 : 0)) * 32000 * 60) / 164 / 4)
     play(samples.rush, velocity, speed, pan, 0.08, 0.096 / Math.abs(speed), 0.001, 0.009, 0, start)
   }
-  function kick(world, strength, step) {
+  function kick(name, strength, step) {
     const accent = step % 4 === 0 ? 1 : 0.81
-    play(samples.thud, 0.551 * strength * accent, rootPitch[world], 0, 0.013, 0.32, 0.00062, 0.038)
-    if (world === 4) rush(step === 0 ? 0 : 10, strength * 0.16, 1.03, -0.08)
-    else play(samples.foot, (world === 2 ? 0.21 : 0.18) * strength, 0.96 + 0.21 * accent, 0, 0.055, 0.076)
+    const len = name === 'undertow' || name === 'whiteout' ? 0.49 : 0.34
+    play(samples[name + 'Kick'], 0.573 * strength * accent, 1, 0, 0.013, len, 0.00062, 0.044)
+    if (name === 'slipstream') rush(step === 0 ? 0 : 10, strength * 0.16, 1.03, -0.08)
   }
-  function rim(world, strength, step, x, index) {
-    const ghost = step % 4 > 0
-    const a = ghost ? 0.5 : 1
-    if (world === 2) {
-      const bar = Math.floor(index / 16)
-      const open = step === 12
-      const pan = 0.12 * Math.sin(index * 0.53)
-      play(
-        samples.crush1,
-        (ghost ? 0.074 : 0.204) * strength,
-        0.91 + x * 0.16,
-        pan,
-        0.13,
-        ghost ? 0.052 : 0.104,
-      )
-      if (ghost) rush(step, 0.112 * strength, 0.84 + x * 0.21, -pan)
-      else
-        play(
-          samples.hands,
-          (open ? 0.153 : 0.098) * strength,
-          0.87 + 0.02 * (bar % 3),
-          -pan,
-          0.26,
-          open ? 0.18 : 0.09,
-        )
+  function rim(name, strength, step, x, index) {
+    const ghost = step % 4 !== 0
+    if (name === 'twoStep') {
+      play(samples.crush0, strength * (ghost ? 0.16 : 0.32), 1.18, -0.05, 0.08)
+      play(samples.hands, 0.132 * strength, 1.04, 0.13, 0.22, 0.28)
       return
     }
-    const [main, speed, layer, rate] = backbeats[world]
-    if (world === 6 && index % 32 === 12) {
-      play(samples.hands, 0.175 * strength, 0.97 + x * 0.29, 0.17, 0.22, 0.134)
-      play(samples.crush0, 0.141 * strength, 1.31, -0.26, 0.15, 0.051)
-      return
-    }
-    if (world === 4) {
-      const rate = step === 12 ? 1.028 : 0.897
-      rush(ghost ? 7 : step > 8 ? 12 : 4, 0.265 * strength, rate + x * 0.11, 0.09)
-      play(samples.dust1, 0.162 * a * strength, rate + 0.03, -0.21, 0.17, 0.13)
-    } else
-      play(
-        samples[main],
-        (world === 7 ? 0.154 : 0.32) * a * strength,
-        speed * (ghost ? 1.22 : 1),
-        -0.052,
-        0.082 + world * 0.019,
-      )
+    const open = step === 12 || name === 'undertow' || name === 'whiteout'
+    const pan = 0.12 * Math.sin(index * 0.53)
+    const velocity = strength * (ghost ? 0.46 : 1)
+    const brush = name === 'whiteout'
+    const body = brush ? 0.085 : name === 'slipstream' ? 0.141 : 0.207
+    const tail = ghost ? 0.061 : open ? 0.44 : 0.158
+    play(samples[name + 'Head'], body * velocity, ghost ? 1.13 : 1, pan, 0.09, tail, 0.001, 0.027)
     play(
-      samples[layer],
-      (world === 4 ? 0.206 : 0.132) * a * strength,
-      rate + 0.05 * rand(),
-      0.13,
-      0.221,
-      0.28,
+      samples[name + 'Wires'],
+      velocity * (ghost ? 0.082 : brush ? 0.087 : 0.153 + 0.09 * x),
+      0.91 + 0.17 * x + 0.036 * pan,
+      -pan,
+      brush ? 0.54 : 0.21,
+      tail,
+      0.001,
+      0.03,
     )
+    if (name === 'slipstream') rush(ghost ? 7 : step > 8 ? 12 : 4, 0.19 * strength, 0.91 + x * 0.11, 0.09)
+    if (name === 'orchid' && ghost) rush(step, 0.112 * strength, 0.84 + x * 0.21, -pan)
   }
-  function air(world, strength, index, x, chord) {
+  function air(name, strength, index, x, chord) {
     const side = 0.61 * Math.sin(index * 1.86)
     const accent = index % 4 === 2
-    const a = strength * (accent ? 0.174 : 0.104)
-    if (world === 2) {
+    const a = strength * (accent ? 0.158 : 0.091)
+    const hat = name === 'twoStep' ? samples.foil : samples[name + 'Hat']
+    if (name === 'orchid') {
       const open = accent && (index % 16 === 14 || (index % 16 === 6 && x > 0.54))
       const length = open ? 0.122 + 0.049 * x : 0.041 + 0.034 * x
       play(
-        samples[open ? 'dust1' : 'dust0'],
+        hat,
         a * (accent ? 1.04 : 0.52),
         0.86 + 0.21 * x + 0.065 * rand(),
         side * 0.44,
@@ -95,11 +63,11 @@ export function percussion({ samples, play, rand, pitch }) {
       )
       return
     }
-    if (world === 6) {
+    if (name === 'helios' || name === 'switchyard') {
       const offset = (index % 13) * 177
-      const hard = index % 7 === 1
+      const hard = name === 'helios' ? index % 7 === 1 : index % 8 === 5
       play(
-        samples[hard ? 'latch' : 'dust0'],
+        hard ? samples.latch : hat,
         a * (hard ? 1.39 : 1.04),
         0.69 + x * 0.35,
         side,
@@ -110,9 +78,9 @@ export function percussion({ samples, play, rand, pitch }) {
         0,
         hard ? offset : 0,
       )
-    } else if (world === 4) {
+    } else if (name === 'slipstream') {
       if (index % 5 < 2) {
-        play(samples.foil, a * 0.78, 1.08 + side * 0.19, side, 0.18, 0.067, 0.002, 0.009)
+        play(hat, a * 0.78, 1.08 + side * 0.19, side, 0.18, 0.067, 0.002, 0.009)
         return
       }
       rush(
@@ -123,10 +91,10 @@ export function percussion({ samples, play, rand, pitch }) {
       )
     } else if (x > 0.65 && index % 5 === 1) {
       const speed = pitch(chord[3 + (index % 3)] - 58)
-      play(samples[pitched[world]], a * 1.15, speed, side, 0.36, 0.102 + 0.11 * x, 0.001, 0.026)
+      play(samples[pitched[name]], a * 1.15, speed, side, 0.36, 0.102 + 0.11 * x, 0.001, 0.026)
     } else {
-      const k = world === 7 ? 0.85 : world === 3 ? 0.92 : 1
-      play(samples[hats[world]], a, k * (0.8 + 0.41 * x + 0.22 * rand()), side, 0.174, accent ? 0.132 : 0.068)
+      const k = name === 'whiteout' ? 0.85 : name === 'murmuration' ? 0.92 : 1
+      play(hat, a, k * (0.8 + 0.41 * x + 0.22 * rand()), side, 0.174, accent ? 0.132 : 0.068)
     }
   }
   function detail(style, bar, n, energy, x) {

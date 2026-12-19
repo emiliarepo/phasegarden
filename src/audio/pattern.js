@@ -100,7 +100,7 @@ const bridge = [1, 7, 10, 7, 8, 3, 11, 7]
 const alternate = [1, 11, 6, 3, 1, 0, 6, 7]
 const rotate = (mask, n) => ((mask << n) | (mask >>> (16 - n))) & 65535
 
-const opening = [2, 1, 6, 3, 4, 5, 9, 7]
+export const opening = [2, 1, 6, 3, 4, 5, 9, 7]
 export function arrangement(world, bar, seed, visit = 0) {
   if (bar < 32 || bar >= 40) return opening[world]
   return ((seed >>> world) + Math.floor(visit / 8)) % 2 ? bridge[world] : alternate[world]
