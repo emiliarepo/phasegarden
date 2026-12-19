@@ -1,0 +1,330 @@
+header {
+  z-index: 4;
+}
+body.browsing :is(#phrase, #lesson, #cue, #toast) {
+  visibility: hidden;
+}
+#sceneStep {
+  display: flex;
+  align-items: center;
+  border-radius: 32px;
+  pointer-events: auto;
+  padding: 3px;
+  background: linear-gradient(140deg, #1b2032db, #060817d9);
+  border: 1px solid #fff3;
+  box-shadow:
+    inset 0 1px 5px #cadbff0a,
+    0 5px 16px #02041526;
+}
+#sceneStep button {
+  position: relative;
+  background: transparent;
+  border: 0;
+  height: 40px;
+  padding: 0 10px;
+}
+#sceneStep #worldList {
+  gap: 10px;
+  white-space: nowrap;
+  padding: 0 12px 0 2px;
+}
+#sceneStep #room {
+  font: italic 600 20px/1 var(--serif);
+}
+#sceneStep svg {
+  width: 16px;
+  height: 16px;
+}
+#sceneStep #emblem {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 50%;
+  outline: 1px solid color-mix(in srgb, var(--color) 50%, transparent);
+  outline-offset: -1px;
+}
+#worldList [data-icon] svg {
+  color: var(--color);
+  width: 14px;
+  transform: rotate(90deg);
+  transition: transform 0.28s;
+}
+#worldList[aria-expanded='true'] [data-icon] svg {
+  transform: rotate(-90deg);
+}
+#prevScene:before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  height: 18px;
+  border-left: 1px solid #ffffff2e;
+}
+#prevScene {
+  margin-left: 3px;
+}
+#sceneStep button:hover,
+#worldList[aria-expanded='true'] {
+  color: var(--color);
+  background: #fff1;
+}
+#sceneStep:has([aria-expanded='true']) {
+  border-color: color-mix(in srgb, var(--color) 48%, transparent);
+}
+body[data-mode='live']:not(.perform) #sceneStep :is(#prevScene, #nextScene) {
+  display: none;
+}
+body[data-mode='live']:not(.perform) #worldList {
+  padding: 0 11px 0 2px;
+  height: 38px;
+}
+@media (max-width: 1160px) {
+  #meter {
+    display: none;
+  }
+}
+@media (max-width: 870px) {
+  body[data-mode='live']:not(.perform) #worldList {
+    height: 31px;
+    padding: 0 7px 0 1px;
+  }
+  body[data-mode='live']:not(.perform) #worldList #room {
+    display: none;
+  }
+  body[data-mode='live']:not(.perform) #worldList #emblem {
+    display: block;
+    width: 27px;
+    height: 27px;
+  }
+}
+#scenes {
+  position: absolute;
+  pointer-events: auto;
+  top: calc(100% + 12px);
+  left: 0;
+  width: min(482px, 100vw - 2 * var(--gutter));
+}
+#scenes[inert] {
+  pointer-events: none;
+}
+#pool {
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+}
+#selector {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 12px;
+  gap: 7px;
+  opacity: 0;
+}
+#selector button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: start;
+  text-align: left;
+  height: clamp(50px, 16vh, 82px);
+  padding: 0 15px;
+  border: none;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--color) 8%, #090b1a);
+  font: italic 600 21px/1 var(--serif);
+  white-space: nowrap;
+  text-shadow: 0 1px 5px #080718;
+}
+#selector button img {
+  position: absolute;
+  right: -11%;
+  top: 0;
+  height: 100%;
+  width: 78%;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent 3%, #0002 22%, black 55%);
+  z-index: -1;
+  opacity: 0.86;
+  transition:
+    transform 0.64s cubic-bezier(0.15, 0.83, 0.3, 1),
+    opacity 0.32s;
+}
+#selector button:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #fff1;
+}
+#selector small {
+  display: block;
+  color: color-mix(in srgb, var(--color) 73%, white);
+  font:
+    500 11.5px/1 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  letter-spacing: 0.02em;
+  margin-top: 6px;
+}
+#selector button:is(:hover, :focus-visible, [aria-pressed='true']) img {
+  opacity: 1;
+}
+body:not(.still) #selector button:is(:hover, :focus-visible) img {
+  transform: translateX(-4px) scale(1.12);
+}
+#selector button:is(:hover, :focus-visible):after {
+  box-shadow: inset 0 0 0 1px #fff6;
+}
+#selector button[aria-pressed='true']:after {
+  box-shadow:
+    inset 0 0 0 1.5px var(--color),
+    inset 0 0 20px color-mix(in srgb, var(--color) 25%, transparent);
+}
+#selector button[aria-pressed='true'] small:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: 2px;
+  margin-right: 6px;
+  background: var(--color);
+  box-shadow: 0 0 8px var(--color);
+}
+#selector button.queued {
+  outline: 1px solid var(--color);
+}
+@media (max-width: 496px) {
+  #selector button {
+    font-size: 19px;
+    padding: 0 12px;
+  }
+  #selector {
+    padding: 10px;
+    gap: 5px;
+  }
+}
+@media (max-width: 560px), (max-height: 435px) {
+  #sceneStep #room {
+    font-size: 18px;
+  }
+  #sceneStep button {
+    padding: 0 8px;
+    height: 36px;
+  }
+  #sceneStep #worldList {
+    gap: 6px;
+    padding: 0 7px 0 1px;
+  }
+  #sceneStep #emblem {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-width: 445px) {
+  #selector {
+    padding: 10px;
+    gap: 5px;
+  }
+  #selector button {
+    font-size: 17px;
+    gap: 7px;
+    padding: 0 8px;
+  }
+  #selector small {
+    font-size: 10px;
+  }
+  [data-mode='home'] #motion {
+    display: none;
+  }
+}
+@media (max-width: 368px) {
+  #sceneStep #emblem {
+    display: none;
+  }
+  #sceneStep button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 390px) {
+  #sceneStep #worldList {
+    padding: 0 7px;
+    gap: 4px;
+  }
+  #sceneStep #room {
+    font-size: 17px;
+  }
+  #selector button {
+    font-size: 16px;
+    padding: 0 8px;
+  }
+}
+@media (max-height: 385px) {
+  #selector {
+    padding: 10px;
+    gap: 2px;
+  }
+  #selector button {
+    height: clamp(39px, 25vh - 26px, 54px);
+    border-radius: 12px;
+  }
+}
+@media (max-height: 300px) {
+  #selector {
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  #selector button {
+    touch-action: pan-y;
+  }
+}
+
+#intro {
+  transition: opacity 0.28s;
+}
+body.browsing #intro {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (max-height: 453px) {
+  body.perform.browsing #actions {
+    visibility: hidden;
+  }
+}
+
+body:not(.browsing) #intro {
+  transition-delay: 0.16s;
+}
+body.still #intro,
+body.still #worldList svg {
+  transition: none;
+}
+#selector button:before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(
+    ellipse at 40% 60%,
+    color-mix(in srgb, var(--color) 38%, transparent),
+    transparent 55%
+  );
+  transform: translateX(-70%);
+  transition:
+    transform 0.65s cubic-bezier(0.15, 0.83, 0.3, 1),
+    opacity 0.32s;
+  opacity: 0;
+  z-index: -1;
+}
+body:not(.still) #selector button:is(:hover, :focus-visible):before {
+  transform: none;
+  opacity: 0.67;
+}
+@media (max-width: 395px) {
+  #selector button:nth-child(4) img {
+    opacity: 0.63;
+  }
+  #selector button small {
+    letter-spacing: 0;
+  }
+}

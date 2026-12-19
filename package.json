@@ -1,0 +1,23 @@
+{
+  "name": "phase-garden",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test checks/*.test.mjs",
+    "format": "prettier --write src checks/*.mjs build.mjs dev.mjs",
+    "concert": "node checks/concert.mjs --long",
+    "dev": "node dev.mjs",
+    "portable": "node build.mjs --portable && node build.mjs --portable --compare"
+  },
+  "prettier": {
+    "printWidth": 110,
+    "semi": false,
+    "singleQuote": true
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3"
+  },
+  "packageManager": "pnpm@9.15.3"
+}

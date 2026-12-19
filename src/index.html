@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#070814" />
+    <title>Phase Garden</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body data-mode="home">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <canvas id="ink" aria-hidden="true"></canvas>
+    <div
+      id="stage"
+      role="application"
+      aria-label="Drag horizontally to change tone, vertically to change energy. Arrow keys move. Enter plays a note."
+      tabindex="0"
+    ></div>
+    <div class="vignette"></div>
+    <div id="contact" hidden></div>
+    <main id="intro">
+      <h1>Phase<br /><em>Garden</em></h1>
+      <div class="launch">
+        <button class="primary" id="start"><span data-icon="play"></span>Play</button>
+        <button id="listen"><span data-icon="wave"></span>Autopilot</button>
+      </div>
+      <div class="listen"><span data-icon="phones"></span>Tap the garden to play a note</div>
+    </main>
+    <header>
+      <div id="sceneStep">
+        <button id="worldList" aria-expanded="false" aria-controls="scenes">
+          <img id="emblem" alt="" /><span id="room"></span><span data-icon="next"></span>
+        </button>
+        <button id="prevScene" aria-label="Previous world" data-icon="prev"></button>
+        <button id="nextScene" aria-label="Next world" data-icon="next"></button>
+      </div>
+      <nav id="scenes" aria-label="Choose a world" hidden>
+        <canvas id="pool" aria-hidden="true"></canvas>
+        <div id="selector"></div>
+      </nav>
+      <div id="meter">
+        <div id="meterText">Live</div>
+        <div class="dots"><i></i><i></i><i></i><i></i></div>
+        <time>0:00</time>
+      </div>
+      <div id="phrase" aria-hidden="true" hidden>
+        <span id="replyText"></span><canvas id="ribbon" width="264" height="28"></canvas>
+      </div>
+      <div class="tools">
+        <button
+          class="icon live"
+          id="hide"
+          title="Hide controls (H)"
+          aria-label="Hide controls"
+          data-icon="focus"
+        ></button>
+        <button
+          class="icon"
+          id="motion"
+          title="Reduce motion (L)"
+          aria-label="Reduce motion"
+          aria-pressed="false"
+          data-icon="wave"
+        ></button>
+        <button
+          class="icon"
+          id="mute"
+          title="Mute (M)"
+          aria-label="Mute"
+          aria-pressed="false"
+          data-icon="volume"
+        ></button>
+        <button
+          class="icon"
+          id="help"
+          title="How to play (?)"
+          aria-label="How to play"
+          data-icon="question"
+        ></button>
+        <button
+          class="icon live"
+          id="pause"
+          title="Pause and replay (P)"
+          aria-label="Pause and replay"
+          data-icon="pause"
+        ></button>
+      </div>
+    </header>
+    <div id="cue" role="status"></div>
+    <div id="lesson">Tap a note <span>·</span> Drag up for energy <span>·</span> Hold to build</div>
+    <section class="live" id="guide" aria-hidden="true">
+      <div class="y up"><b>↑</b>Drive</div>
+      <div class="x left"><b>←</b>Straight</div>
+      <div class="x right">Skew<b>→</b></div>
+      <div class="y down">Drift<b>↓</b></div>
+      <div id="prompt">Tap to play <span>·</span> Drag up for energy <span>→</span> for swing</div>
+    </section>
+    <section class="live" id="score" aria-label="Music controls">
+      <div id="topline">
+        <button id="pilot" aria-pressed="false" title="Autopilot (A)">
+          <span data-icon="wave"></span>Auto
+        </button>
+        <label id="tempoBox"
+          ><span id="tempo"></span>
+          <select id="setTempo" aria-label="Set tempo"></select>
+        </label>
+        <button
+          id="fold"
+          aria-expanded="true"
+          aria-controls="editor"
+          title="Show or hide mix (S)"
+          aria-label="Show or hide mix"
+        >
+          −
+        </button>
+      </div>
+      <div id="codeHint">Tap a line to play it</div>
+      <div id="editor">
+        <div id="source" aria-label="Live JavaScript"></div>
+        <div id="mixer"></div>
+        <div id="workbench" hidden>
+          <div class="benchHead">
+            <div id="tabs"></div>
+            <button id="done">Done</button>
+          </div>
+          <div id="options"></div>
+          <div id="levelBar">
+            <button id="hear"></button>
+            <label
+              >Level<input
+                id="level"
+                aria-label="Part level"
+                type="range"
+                min="10"
+                max="130"
+                step="5"
+                value="100" /><output id="amount"></output
+            ></label>
+          </div>
+          <div id="steps" hidden></div>
+        </div>
+        <div id="foot">
+          <button id="remix" title="Remix all three parts (R)"><span data-icon="remix"></span>Remix</button>
+          <button
+            id="back"
+            aria-label="Recall previous sounds"
+            title="Recall previous sounds (Z)"
+            data-icon="replay"
+            disabled
+          ></button>
+          <button id="reset" title="Let the world choose all three parts and tempo">Reset</button>
+          <button id="more" title="Open the detailed editor">Studio <span data-icon="next"></span></button>
+          <button id="beats" title="Edit the rhythm (E)"><span data-icon="slice"></span>Steps</button>
+        </div>
+      </div>
+    </section>
+    <div class="live" id="views" aria-label="Visualizer">
+      <button data-view="A"><span data-icon="slice"></span>Mix</button>
+      <button data-view="B"><span data-icon="code"></span>Code</button>
+      <button data-view="C"><span data-icon="orbit"></span>Orbit</button>
+    </div>
+    <div class="live" id="actions">
+      <button
+        id="mix"
+        aria-expanded="false"
+        aria-controls="score"
+        aria-label="Mix sounds"
+        title="Mix sounds (S)"
+      >
+        <span data-icon="slice"></span><span id="mixText">Mix</span>
+      </button>
+      <button id="build" title="Hold longer for a longer riff. Release to drop.">
+        <span data-icon="rise"></span><span id="holdText">Hold to build</span><kbd>Space</kbd>
+      </button>
+      <button id="cut" title="Slice the last few beats">
+        <span data-icon="remix"></span><span id="cutText">Break</span><kbd>F</kbd>
+      </button>
+      <button id="auto" title="Autopilot (A)" aria-pressed="false"><span data-icon="wave"></span>Auto</button>
+    </div>
+    <button
+      class="icon"
+      id="show"
+      aria-label="Show controls"
+      title="Show controls (H)"
+      data-icon="focus"
+    ></button>
+    <div role="status" id="toast"></div>
+    <dialog id="menu">
+      <button class="icon" aria-label="Close" id="close" data-icon="close"></button>
+      <div id="instructions">
+        <div class="overline"><i></i>Phase Garden</div>
+        <h2>Play the garden</h2>
+        <p>
+          Tap a melody and hear it return two bars later. Drag up for energy or right for a brighter sound.
+        </p>
+        <div class="rows">
+          <div>
+            <span data-icon="wave"></span>
+            <div>
+              <strong>Autopilot</strong
+              ><small>Travel through eight worlds. Drag to steer for two bars.</small>
+            </div>
+            <kbd>A</kbd>
+          </div>
+          <div>
+            <span data-icon="slice"></span>
+            <div>
+              <strong>Make a mix</strong>
+              <small>Tap a sound to change it. Remix swaps all three. Close returns to the garden.</small>
+            </div>
+            <kbd>S</kbd>
+          </div>
+          <div>
+            <span data-icon="code"></span>
+            <div>
+              <strong>Mix, Code or Orbit</strong>
+              <small>Open Studio inside Mix to edit rhythms or tap the live code.</small>
+            </div>
+            <kbd>C</kbd>
+          </div>
+          <div>
+            <span data-icon="rise"></span>
+            <div>
+              <strong>Hold still to build</strong><small>Release to turn your notes into the lead.</small>
+            </div>
+            <kbd>Space</kbd>
+          </div>
+          <div>
+            <span data-icon="slice"></span>
+            <div><strong>Break</strong><small>Rework the last beats with seven tape cuts.</small></div>
+            <kbd>F</kbd>
+          </div>
+          <div>
+            <span data-icon="flower"></span>
+            <div>
+              <strong>Change world</strong><small>Tap the world name to choose music and scenery.</small>
+            </div>
+            <kbd>1–8</kbd>
+          </div>
+        </div>
+        <p class="keys">
+          Move with the arrow keys. Press Enter to play, S for the mix, H to hide controls, M to mute, L for
+          less motion or P to pause.
+        </p>
+        <button id="got" class="primary">Got it</button>
+      </div>
+      <div id="paused">
+        <div class="overline"><i></i><span id="elapsed"></span></div>
+        <h2 id="pausedTitle">Set paused</h2>
+        <div class="menuButtons">
+          <button id="resume" class="primary"><span data-icon="play"></span>Resume</button>
+          <button id="replay"><span data-icon="replay"></span>Replay set</button>
+          <button id="save"><span data-icon="download"></span>Save audio</button>
+          <button id="fresh"><span data-icon="plus"></span>New set</button>
+        </div>
+        <p id="saveNote">Your set stays here until you reload, close the page or start a new set.</p>
+        <button class="option" id="tour" aria-pressed="false">
+          Autopilot · {{worldBars}} bars per world<span></span>
+        </button>
+        <button class="option" id="learn">How to play<span data-icon="question"></span></button>
+      </div>
+    </dialog>
+    <script>
+      /*CODE*/
+    </script>
+  </body>
+</html>

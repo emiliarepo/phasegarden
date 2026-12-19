@@ -1,0 +1,316 @@
+#actions #mix,
+#actions #auto,
+#lesson,
+#cue,
+body.perform :is(#guide, #views, #build, #meter, #motion, #hide, #help),
+body.perform:not(.quick) #score,
+#more,
+body.perform #actions kbd {
+  display: none;
+}
+body.perform #actions :is(#mix, #auto) {
+  display: flex;
+}
+body:not(.comparing) #score #fold {
+  color: #171121;
+  background: var(--ink);
+  font-size: 13px;
+  width: auto;
+  margin-left: 6px;
+}
+body.perform #actions {
+  inset: auto auto max(var(--edge), env(safe-area-inset-bottom), 17px) 50%;
+  transform: translateX(-50%);
+  gap: 4px;
+  padding: 5px;
+  background: #080818ad;
+  border-radius: 45px;
+  border: 1px solid #fff3;
+  transition: opacity 0.3s;
+}
+body.perform #actions :is(#auto, #mix, #cut) {
+  min-width: 0;
+  width: auto;
+  font-size: 14px;
+  gap: 9px;
+  border: 0;
+  padding: 0 22px;
+  height: 46px;
+  background: transparent;
+}
+body.perform #actions :is(#mix, #auto):hover {
+  background: #fff2;
+}
+body.perform #actions :is(#mix, #auto) {
+  min-width: 101px;
+}
+body.perform #actions #auto[aria-pressed='true'] {
+  color: var(--peach);
+  background: #ffa87a25;
+}
+body.perform #actions #cut {
+  width: 122px;
+  background: var(--ink);
+  color: #191325;
+}
+body.perform #actions #cut.active {
+  background: #ffc1a8;
+}
+body.perform #actions #cut.active:before {
+  background: #ffa87a;
+}
+body.perform #actions svg {
+  width: 19px;
+  height: 19px;
+}
+body.perform #phrase:not([hidden]) {
+  display: block;
+  inset: calc(100% + 10px) auto auto 0;
+  transform: none;
+  text-align: left;
+}
+body.perform #phrase #replyText {
+  display: block;
+}
+body.perform.hint #lesson,
+body.perform #cue:not(:empty) {
+  display: block;
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom), 17px) + 71px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ink);
+  text-shadow:
+    0 1px 5px #090915,
+    0 0 11px #101026;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+body.perform #lesson span {
+  color: var(--peach);
+  padding: 0 5px;
+}
+body.perform #cue:not(:empty) {
+  padding: 8px 15px;
+  border-radius: 24px;
+  background: #0a081aba;
+  font-variant-numeric: tabular-nums;
+}
+body.clean:is(.perform, .hint) :is(#lesson, #cue, #contact) {
+  visibility: hidden;
+}
+#contact {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 2px solid #fff8df;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #fbc7b9;
+}
+@media (max-width: 560px), (max-height: 435px) {
+  body.perform #actions :is(#auto, #mix, #cut) {
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 10px;
+    min-width: 0;
+    height: 43px;
+  }
+  body.perform #actions #cut {
+    width: 103px;
+  }
+  body.perform #actions svg {
+    width: 17px;
+    height: 17px;
+  }
+  body.perform #actions :is(#auto, #mix) {
+    width: 79px;
+  }
+  body.perform.hint #lesson {
+    font-size: clamp(11px, 3.35vw, 13px);
+  }
+  body.perform.hint #lesson span {
+    padding: 0 1px;
+  }
+}
+@media (max-height: 435px) {
+  body.perform #actions {
+    bottom: 8px;
+  }
+  body.perform.hint #lesson,
+  body.perform #cue:not(:empty) {
+    bottom: 71px;
+  }
+}
+
+body[data-mode='live']:not(.comparing, .perform) :is(#guide, #actions) {
+  display: none;
+}
+@media (max-aspect-ratio: 92/100), (max-width: 510px) {
+  body[data-mode='live'][data-view]:not(.comparing, .perform) #score {
+    bottom: calc(var(--edge) + env(safe-area-inset-bottom) + 6px);
+  }
+  body[data-mode='live'][data-view]:not(.comparing, .perform) #score #workbench button {
+    min-height: 36px;
+  }
+}
+@media (max-height: 391px) and (max-width: 510px) {
+  body[data-mode='live']:not(.comparing, .perform) #score #editor {
+    max-height: calc(100vh - 135px);
+  }
+}
+
+#score #tempoBox {
+  white-space: nowrap;
+}
+@media (max-width: 625px) and (min-aspect-ratio: 92/100) {
+  #score #tempoBox {
+    padding: 0 6px;
+  }
+  #score #pilot {
+    padding: 0 8px;
+  }
+}
+body.perform #cut.active svg {
+  display: none;
+}
+body.perform #cue:not(:empty) + #lesson {
+  display: none;
+}
+
+body.quick #actions #mix {
+  background: #ffdfca26;
+  color: var(--peach);
+}
+body.quick :is(#lesson, #cue) {
+  visibility: hidden;
+}
+body.perform.quick #score {
+  display: block;
+  inset: auto auto calc(max(var(--edge), env(safe-area-inset-bottom), 17px) + 70px) 50%;
+  transform: translateX(-50%);
+  width: min(558px, 100vw - 24px);
+  padding: 13px;
+  pointer-events: auto;
+  border: 1px solid #fff3;
+  background: linear-gradient(164deg, #141629f5, #080b17ed);
+  border-radius: 25px;
+  box-shadow: 0 10px 38px #05061366;
+}
+body.quick #score:before,
+body.quick #score :is(#topline, #beats, #codeHint, .speaker),
+body.quick #score #back:disabled,
+body.quick #score.picking :is(#mixer, #foot) {
+  display: none;
+}
+body.perform.quick #score #editor {
+  overflow-y: auto;
+  max-height: calc(100vh - var(--edge) * 2 - 122px);
+  touch-action: pan-y;
+}
+body.perform.quick #score #workbench {
+  background: none;
+  border: none;
+  padding: 0;
+}
+body.quick #score:not(.picking) #mixer {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+}
+body.quick #score #mixer .strip {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 14px;
+  height: 78px;
+  background: #fff1;
+  padding: 0;
+}
+body.quick #score #mixer .tile {
+  display: flex;
+  text-align: center;
+  align-items: center;
+  padding: 0;
+  gap: 6px;
+  position: relative;
+}
+body.quick #score .tile canvas {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0.5;
+}
+body.quick #score .strip .over {
+  font-size: 10px;
+  display: flex;
+}
+body.quick #score .strip .over svg {
+  width: 11px;
+  height: 11px;
+}
+body.quick #score .strip:not(.fixed) .over svg {
+  display: none;
+}
+body.quick #score #mixer .sound {
+  font-size: clamp(17px, 4vw, 25px);
+}
+body.quick #score #mixer .strip :is(.backward, .forward) {
+  display: flex;
+  width: 29px;
+  height: 100%;
+  padding: 0;
+}
+body.quick #score #mixer .strip .backward {
+  order: -1;
+}
+body.quick #score #foot {
+  margin: 10px 0 0;
+  gap: 6px;
+}
+body.quick #score #more {
+  display: flex;
+  margin-left: auto;
+}
+@media (max-width: 515px) {
+  body.quick #score #mixer .strip :is(.backward, .forward) {
+    display: none;
+  }
+  body.quick #score #mixer .strip {
+    height: 66px;
+  }
+  body.quick #score #mixer .over {
+    font-size: 9px;
+  }
+  body.quick #score #foot button:not(#back) {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  body.quick #score #foot #back {
+    width: 32px;
+  }
+  body.quick #score #foot {
+    gap: 3px;
+  }
+  body.perform.quick #score {
+    padding: 9px;
+  }
+}
+@media (max-height: 435px) {
+  body.perform.quick #score {
+    bottom: 70px;
+    padding: 8px;
+  }
+  body.perform.quick #score #editor {
+    max-height: calc(100vh - 150px);
+  }
+  body.quick #score #mixer .strip {
+    height: 60px;
+  }
+}

@@ -1,0 +1,9 @@
+# Working on Phase Garden
+
+- Use pnpm with the committed lockfile. Run `pnpm install --frozen-lockfile` on a fresh checkout.
+- Read [the architecture notes](docs/architecture.md) to locate the module responsible for a change. Edit source files under `src/`. Keep generated pages, recordings, and credentials out of Git.
+- Keep audio timing on the sample clock. Visual frames consume audio state. Maintain deterministic replay across the worklet, fallback, and offline renderer.
+- The Code view depends on the source text of playable functions. Keep one named call per playable line and exercise every branch during the 16-bar capture.
+- Run `pnpm test` and `pnpm build` before handing off changes. For packaging changes, run `pnpm portable` and check both offline pages.
+- For interaction changes, use `pnpm dev`. Check tap, drag, hold, release, pause, and replay on the stage. Check affected editor layouts at `/compare`. Save any take before refreshing.
+- For changes to timing, synthesis, or export, run `pnpm concert` and listen to the rendered WAV. Report any checks you could not perform.

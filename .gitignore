@@ -1,0 +1,10 @@
+node_modules/
+dist/
+portable/
+proof/
+*.wav
+*.zip
+.wrangler/
+.dev.vars*
+.env*
+.DS_Store

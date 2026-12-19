@@ -1,0 +1,38 @@
+PHASE GARDEN
+
+Open Phase Garden.html. Tap the art to start playing or choose Autopilot.
+
+Tap anywhere to play a note. Hear it return two bars later.
+Drag up for energy, down to thin the beat, right to brighten, left to soften.
+Hold still to build. Release to put your last few notes in the lead.
+
+Break cuts into the beat. Seven cuts cycle in a shuffled order.
+Auto stays in each world for 64 bars. After you play, it waits two bars
+before steering again. Tap the world name for a visual menu. The arrows
+step to a neighbouring world. Your chosen sounds travel with you.
+
+MIX
+Tap Mix. Swipe a name or tap it to choose. Follow lets the world pick
+that part. Remix swaps all three parts. The curved arrow brings them
+back. Reset clears your edits. Close returns to the garden.
+
+Studio opens the detailed editor. Stage returns to the garden.
+Steps edits the drums and bass. A changed row stays put across scenes.
+Code shows the functions playing the set. Tap a highlighted call or
+any other playable line to hear it. Orbit puts the rhythms around the art.
+
+KEYS
+Arrows steer. Enter plays. Hold Space to build. F breaks. A toggles Auto.
+1–8 switch worlds. S toggles Mix. G, B and V change beat, bass and melody.
+R remixes. Z recalls. E opens Steps. C changes view. H hides controls.
+M mutes. L reduces motion. P pauses. ? opens help.
+
+Pause to replay, take over or save a stereo WAV. Exports support up to
+16 minutes. A new set, reload or closing the page clears the current take.
+
+Compare.html opens three alternate editor layouts on the same instrument.
+Use its bottom arrows or Left and Right to switch during play.
+
+Original sound synthesis, composition and graphics for Phase Garden.
+The live code view takes inspiration from TidalCycles. Everything runs
+offline. No samples from the reference recordings are included.

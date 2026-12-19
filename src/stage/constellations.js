@@ -1,0 +1,40 @@
+export const constellations = `
+  uniform ivec4 masks, lengths, cursors;
+  uniform int kind;
+  uniform vec4 accents;
+  out vec4 glow;
+  void main(){
+    int lane=gl_InstanceID%4;
+    float band=float(lane);
+    float strand=kind==0?float(gl_InstanceID/4)-2.:0.;
+    float u=float(gl_VertexID)/(kind==0?256.:float(lengths[lane]));
+    float cell=u*float(lengths[lane]);
+    float part=floor(cell+.5);
+    int slot=int(part)%lengths[lane];
+    float enabled=float((masks[lane] >> slot) & 1);
+    float head=accents[lane]*float(cursors[lane]==slot);
+    float lobe=exp(-19.*pow(abs(cell-part),2.));
+    float compression=1.-.33*build+.14*drop;
+    float sweep=T*.084+band*.18;
+    float angle=TAU*u+sweep;
+    float height=(enabled*.078+head*.137)*lobe;
+    float r=1.38+band*.082+strand*.012+height+.043*sin(angle*7.+sweep)+.045*lowEnd;
+    vec3 wheel=vec3(r*polar(angle),.19*sin(angle*3.+T*.44+band));
+    wheel.yz=rot(.85+.57*sin(.18*T+.45*band))*wheel.yz;
+    wheel.xz=rot(.28*sin(phraseTime*.7))*wheel.xz;
+    wheel.xy=rot(.42*sin(T*.28)+.23*(band-1.5))*wheel.xy;
+    vec3 weave=vec3(2.4*cos(angle),.42*sin(angle*3.+sweep+band*.36)+height,.84*sin(angle));
+    weave.y+=.21*(band-1.5)+strand*.019;
+    weave.xy=rot(.23*sin(T*.25))*weave.xy;
+    vec3 p=mix(wheel,weave,smoothstep(.15,.92,season));
+    p.xy*=compression;
+    p.z-=.12;
+    p.xy=rot(fracture*sin(T*.9+band)*.73)*p.xy;
+    p.z+=fracture*.8*sin(cutType+angle*5.);
+    vec3 tint=lane==0?vec3(1.,.51,.27):lane==1?vec3(.26,.84,1.):lane==2?vec3(.74,.59,1.):vec3(1.,.84,.39);
+    float strength=kind==0?(.079+.23*height+.084*head)*(.92-.19*abs(strand)):enabled*(.65+head*.34);
+    if(u>=1.&&kind!=0)strength=0.;
+    glow=vec4(mix(tint,vec3(1.),head*.53),strength*(1.-.73*calm));
+    gl_Position=project(p);
+    gl_PointSize=clamp((8.5+head*27.)*R.y/(800.*gl_Position.w),3.,56.);
+  }`
