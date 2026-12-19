@@ -1,12 +1,12 @@
 const rootPitch = [0.99, 0.92, 1.139, 0.96, 1.08, 1.016, 1.025, 0.905]
 const backbeats = [
   ['crush0', 1.18, 'hands', 1.04],
-  ['crush2', 0.74, 'floor', 0.86],
+  ['skin', 0.82, 'hands', 0.83],
   null,
   ['crush1', 0.91, 'dust1', 0.78],
   ['snap', 1.13, 'crush0', 1.13],
   ['crush1', 1.12, 'kiss', 0.76],
-  ['crush2', 1.11, 'latch', 0.78],
+  ['snap', 0.94, 'latch', 0.78],
   ['dust1', 0.58, 'foot', 0.74],
 ]
 const hats = ['foil', 'dust1', 'foil', 'splash', 'sand', 'dust0', 'sand', 'splash']
@@ -18,29 +18,35 @@ export function percussion({ samples, play, rand, pitch }) {
   }
   function kick(world, strength, step) {
     const accent = step % 4 === 0 ? 1 : 0.81
-    play(samples.thud, 0.823 * strength * accent, rootPitch[world], 0, 0.013, 0.46, 0.00062, 0.038)
+    play(samples.thud, 0.551 * strength * accent, rootPitch[world], 0, 0.013, 0.32, 0.00062, 0.038)
     if (world === 4) rush(step === 0 ? 0 : 10, strength * 0.16, 1.03, -0.08)
-    else play(samples.foot, (world === 2 ? 0.282 : 0.202) * strength, 0.96 + 0.21 * accent, 0, 0.055, 0.076)
+    else play(samples.foot, (world === 2 ? 0.21 : 0.18) * strength, 0.96 + 0.21 * accent, 0, 0.055, 0.076)
   }
   function rim(world, strength, step, x, index) {
     const ghost = step % 4 > 0
     const a = ghost ? 0.5 : 1
     if (world === 2) {
-      const bar = Math.floor(index / 16) % 8
-      const roll = bar === 3 || bar === 6
-      const open = step === 12 || bar === 5
-      const type = roll ? 'crush1' : open ? 'hands' : 'tear1'
-      const pan = 0.19 * Math.sin(index * 0.53)
+      const bar = Math.floor(index / 16)
+      const open = step === 12
+      const pan = 0.12 * Math.sin(index * 0.53)
       play(
-        samples[type],
-        (open ? 0.208 : roll ? 0.22 : 0.141) * strength,
-        (roll ? 1.16 : 0.83) + x * 0.19 + pan * 0.15,
+        samples.crush1,
+        (ghost ? 0.074 : 0.204) * strength,
+        0.91 + x * 0.16,
         pan,
-        0.15 + (open ? 0.21 : 0),
-        open ? 0.181 : 0.073,
-        0.001,
-        0.027,
+        0.13,
+        ghost ? 0.052 : 0.104,
       )
+      if (ghost) rush(step, 0.112 * strength, 0.84 + x * 0.21, -pan)
+      else
+        play(
+          samples.hands,
+          (open ? 0.153 : 0.098) * strength,
+          0.87 + 0.02 * (bar % 3),
+          -pan,
+          0.26,
+          open ? 0.18 : 0.09,
+        )
       return
     }
     const [main, speed, layer, rate] = backbeats[world]
@@ -73,9 +79,9 @@ export function percussion({ samples, play, rand, pitch }) {
   function air(world, strength, index, x, chord) {
     const side = 0.61 * Math.sin(index * 1.86)
     const accent = index % 4 === 2
-    const a = strength * (accent ? 0.147 : 0.081)
+    const a = strength * (accent ? 0.174 : 0.104)
     if (world === 2) {
-      const open = accent && (index % 16 === 14 || x > 0.54)
+      const open = accent && (index % 16 === 14 || (index % 16 === 6 && x > 0.54))
       const length = open ? 0.122 + 0.049 * x : 0.041 + 0.034 * x
       play(
         samples[open ? 'dust1' : 'dust0'],
@@ -119,7 +125,7 @@ export function percussion({ samples, play, rand, pitch }) {
       const speed = pitch(chord[3 + (index % 3)] - 58)
       play(samples[pitched[world]], a * 1.15, speed, side, 0.36, 0.102 + 0.11 * x, 0.001, 0.026)
     } else {
-      const k = world === 7 ? 0.64 : world === 3 ? 0.79 : 1
+      const k = world === 7 ? 0.85 : world === 3 ? 0.92 : 1
       play(samples[hats[world]], a, k * (0.8 + 0.41 * x + 0.22 * rand()), side, 0.174, accent ? 0.132 : 0.068)
     }
   }
@@ -150,7 +156,7 @@ export function percussion({ samples, play, rand, pitch }) {
     }
     if (style === 2) {
       const slot = (48 * bar + n) % 30
-      if (energy > 0.42 && (slot === 3 || slot === 13 || slot === 24)) {
+      if (slot === 3 || slot === 13 || slot === 24) {
         const airy = slot === 13
         const pan = 0.56 * Math.sin(0.71 * bar)
         play(
@@ -164,8 +170,12 @@ export function percussion({ samples, play, rand, pitch }) {
           0.016,
         )
       }
-      if (bar % 4 === 3 && energy > 0.7 && (n === 40 || n === 44))
-        play(samples.dust0, n === 40 ? 0.087 : 0.124, 0.72 + x * 0.36, 0.35, 0.17, 0.04)
+      const slice = [27, 33, 39, 41, 45].indexOf(n)
+      if (slice >= 0 && (energy > 0.7 || slice === 1 || slice === 4)) {
+        const part = [7, 13, 23, 9, 15][slice]
+        const speed = slice === 2 ? -0.94 : 0.78 + slice * 0.083
+        rush(part, (slice % 2 ? 0.136 : 0.092) * energy, speed, slice % 2 ? -0.28 : 0.31)
+      }
       return
     }
     const phase = bar % 4

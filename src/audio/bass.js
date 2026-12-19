@@ -45,11 +45,11 @@ export function lowEnd(rate, pitch) {
       low = band = last = 0
     }
     const accent = index % 4 === 2 || index % 4 === 0
-    const gate = [0.404, 0.244, 0.513, 0.38, 0.32, 0.541, 0.353, 0.25][(index + floor(index / 16)) % 8]
+    const gate = [0.54, 0.34, 0.69, 0.34, 0.52, 0.32, 0.47, 0.29][index % 8]
     const duration = [gate, 1.39, 1.31, 0.51, 0.61][kind]
     remaining = beat * rate * (drop ? 1.31 : duration * (accent ? 1 : 0.83))
     amount = 0.19 + x * 0.57 + (accent ? 0.18 : 0) + gate * 0.19
-    velocity = strength * [0.372, 0.331, 0.367, 0.362, 0.284][kind] * (shift ? 0.83 : 1) * (accent ? 1 : 0.86)
+    velocity = strength * [0.296, 0.233, 0.297, 0.276, 0.211][kind] * (shift ? 0.83 : 1) * (accent ? 1 : 0.86)
     attack = legato ? 0.28 : 1
     snap = legato ? 0.01 : kind === 3 ? 0.73 : 0.33
   }
@@ -108,7 +108,7 @@ export function lowEnd(rate, pitch) {
     low += f * band
     band += f * (input - low - damping * band)
     const body = low + (kind === 4 ? 0.39 * band : 0)
-    last += Math.min(1, 15900 * w) * (0.69 * fundamental + 0.76 * body - last)
+    last += Math.min(1, 15900 * w) * (0.56 * fundamental + 0.79 * body - last)
     return level * last * duck
   }
   return {

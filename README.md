@@ -1,6 +1,19 @@
 # Phase Garden
 
-Phase Garden is a live music studio that runs in your browser. Play a phrase on the artwork, shape the beat, and watch the scene respond. Eight worlds pair synthesized instruments with animated visuals.
+**[Play Phase Garden in your browser](https://phasegarden.pages.dev/)**
+
+Tap the artwork to play a note. Two bars later, hear it come back as part of the track. Each of the eight worlds pairs an animated scene with its own sound, from Orchid’s deep house pulse to Slipstream’s jungle breaks and Whiteout’s drifting chords.
+
+The browser synthesizes every sound and renders the visuals in real time. You can play a whole set and save it as a stereo WAV without installing anything.
+
+## Play your first set
+
+1. Tap the artwork to start, or choose **Autopilot** to hear a 64-bar set in each world. Tap the world name to switch scenes.
+2. Drag up to add energy or right to brighten the sound. Hold still to build, then release to bring your last few notes into the lead.
+3. Open **Mix** to change the beat, bass or melody. In **Studio**, edit the rhythm in **Steps** or tap a playable line in **Code** to hear what it does.
+4. Pause to replay, take over or save up to 16 minutes of audio. **Save before reloading or starting a new set.** The current take lives in memory.
+
+Press `?` for help or see the [controls and shortcuts](docs/Play.txt).
 
 ## Run locally
 
@@ -11,34 +24,15 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the stage](http://127.0.0.1:5173/). Refresh after editing a source file to rebuild the page. The server leaves playback uninterrupted while you edit.
-
-## Play your first set
-
-1. Tap the artwork to play a note. Listen for it two bars later.
-2. Drag up to add energy or right to brighten the sound. Hold still to build, then release to bring your phrase into the lead.
-3. Choose **Autopilot** to let the studio perform. Tap the world name to switch scenes.
-4. Open **Mix** to change instruments or **Studio** to edit rhythms and inspect the code behind the music.
-
-Pause to replay or save a stereo WAV. **Save before reloading.** The current take lives in memory. See the [controls and shortcuts](docs/Play.txt).
+Open [the local stage](http://127.0.0.1:5173/). The server rebuilds the page when you refresh, so editing a source file won’t interrupt playback. On the [comparison page](http://127.0.0.1:5173/compare?variant=A), use the arrow keys to switch between three editor layouts.
 
 ## Build and test
 
 | Command | Result |
 | --- | --- |
 | `pnpm test` | Runs the engine tests without an audio device. |
-| `pnpm build` | Creates the production site in `dist/index.html`. |
-| `pnpm portable` | Creates standalone offline pages in `portable/`. |
-| `pnpm concert` | Renders a performance to `First light.wav` and checks the tour in `proof/tour.json`. |
+| `pnpm build` | Creates `dist/index.html`, ready to serve on any static host. |
+| `pnpm portable` | Creates `Phase Garden.html` and `Compare.html` in `portable/`. Open either file offline. |
+| `pnpm concert` | Renders a performance to `First light.wav` and checks the eight-world tour in `proof/tour.json`. |
 
-Use [the comparison page](http://127.0.0.1:5173/compare?variant=A) to try editor layouts A, B, and C with the arrow keys.
-
-## Deploy to Cloudflare Pages
-
-For [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), run `pnpm build` and upload the `dist` folder. If you use [Git integration](https://developers.cloudflare.com/pages/configuration/build-configuration/), select branch `main`, set the build command to `pnpm build`, and set the output directory to `dist`.
-
-Node.js runs the build tools. The browser runs the studio, including audio synthesis and WAV export. The deployed page needs no backend.
-
-## Develop
-
-Start with [the source map and engine notes](docs/architecture.md). Edit the modules under `src/`. The build embeds the styles, scene previews, audio worklet, and workers into each page so it can play offline.
+See the [source map and engine notes](docs/architecture.md) to find the modules under `src/`. The build embeds the styles, scene previews, audio worklet and workers in each page.

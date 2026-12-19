@@ -7,3 +7,7 @@
 - Run `pnpm test` and `pnpm build` before handing off changes. For packaging changes, run `pnpm portable` and check both offline pages.
 - For interaction changes, use `pnpm dev`. Check tap, drag, hold, release, pause, and replay on the stage. Check affected editor layouts at `/compare`. Save any take before refreshing.
 - For changes to timing, synthesis, or export, run `pnpm concert` and listen to the rendered WAV. Report any checks you could not perform.
+
+## Deliver changes
+
+Unless the user asks otherwise, push requested changes to a dedicated branch after verification. Open a new pull request against `main` and enable auto-merge. If the PR is already eligible, merge it without bypassing required checks or reviews. Share the PR link and confirm whether it merged or is still waiting.

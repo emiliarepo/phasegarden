@@ -2,7 +2,7 @@ import { grooves } from './pattern.js'
 import { silk, ripple, rust, choir, cutup, coil, haze, ghost } from './programs.js'
 
 export const melodies = [
-  { name: 'Silk', play: silk, key: 'fold3', level: 0.298 },
+  { name: 'Silk', play: silk, key: 'fold3', level: 0.236 },
   { name: 'Ripple', play: ripple, key: 'fold4', level: 0.258 },
   { name: 'Rust', play: rust, key: 'tear3', level: 0.352 },
   { name: 'Choir', play: choir, key: 'veil1', level: 0.282 },
