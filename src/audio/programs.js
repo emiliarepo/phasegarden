@@ -7,89 +7,108 @@ export function pulse(hits, kit) {
 
 export function silk(t, bar, play) {
   const turn = bar % 4
-  const phase = turn * 48 + t
   const late = bar % 16 >= 8
-  if (!phase) play.suspend(late ? 49 : 54)
-  if (phase < 90 && phase % 18 === 9) play.thread(phase, 18)
-  if (late && phase > 100 && phase % 19 === 9) play.shadow(phase, 19)
-  if (t === 6 && !late) play.fold(turn < 3 ? 54 : 49, 1)
-  if (phase === 111 && !late) play.reed(61)
-  if (phase === 129) play.halo(late ? 61 : 64)
-  if (phase === 177 && bar % 8 === 7) play.wake(56)
+  const head = bar % 8 < 4 ? [68, 66, 61, late ? 69 : 64] : [68, 66, 64, late ? 59 : 61]
+  const note = [6, 15, 27, 42].indexOf(t)
+  if (!t && turn % 2 === 0) play.suspend(2)
+  if (turn === 1 && (t === 9 || (late && t === 33))) play.bloom(5, t === 9 ? 1.65 : 0.62)
+  if (!turn && note >= 0) play.thread(head[note], note === 2)
+  if (turn === 1 && t === 18) play.shadow(late ? 64 : 66)
+  if (turn === 2 && (t === 6 || t === 15)) play.fold(t === 6 ? 68 : 66, t === 6 ? 0.86 : 0.58)
+  if (turn === 2 && t === 30) play.reed(late ? 59 : 61)
+  if (turn === 3 && t === 3) play.halo(late ? 64 : 61)
+  if (bar % 8 === 7 && t === 39) play.wake(64)
 }
 
 export function ripple(t, bar, play) {
-  const phase = bar * 48 + t
-  const i = Math.floor(phase / 10)
-  const line = [61, 61, 54, 68, 61, 64, 54]
-  if (phase % 10 === 0 && i % 7 < 5) play.pluck(line[i % 7])
-  if (phase % 70 === 56 && bar % 4 > 1) play.orbit(73)
-  if (t === 30 && bar % 4 === 1) play.tide(3)
-  if (t === 16 && !(bar % 2)) play.current(5)
+  const turn = bar % 4
+  const line = [61, 68, 66, 61, turn === 2 ? 64 : 57]
+  const note = [0, 9, 21, 30, 42].indexOf(t)
+  if (turn % 2 === 0 && note >= 0) play.pluck(line[note], note)
+  if (!t && turn === 0) play.bloom(4, bar % 8 ? 2.7 : 5.2)
+  if (turn === 3 && (t === 6 || t === 27)) play.bell(t === 6 ? 66 : 61, 1.3)
+  if (t === 15 && turn === 3) play.orbit(73)
+  if (t === 30 && turn === 1) play.tide(3)
+  if (t === 18 && turn === 1) play.current(5)
   if (!t && bar % 8 === 6) play.cloud()
 }
 
 export function rust(t, bar, play) {
-  const step = (bar * 48 + t) % 35
-  if (!step) play.press(0, 0.6)
-  if (step === 9 && bar % 4 === 3) play.chip(1)
-  if (t === 9 && bar % 4 < 2) play.corona(2)
-  if (step === 12 && bar % 4 === 1) play.shard()
-  if (step === 19 && bar % 4 === 3) play.drag(3)
-  if (step === 27 && bar % 4 === 0) play.snap(2)
-  if (t === 24 && bar % 4 === 3) play.current(5)
-  if (t === 32 && bar % 4 === 2) play.scuff(0.75)
+  const turn = bar % 4
+  const late = bar % 8 >= 4
+  const step = [6, 15, 33].indexOf(t)
+  if (!t && turn % 2 === 0) play.press(0, 0.38)
+  if (step >= 0 && turn % 2 === 0) play.bell([61, 64, late ? 59 : 66][step], step === 2 ? 1.12 : 0.51)
+  if (t === 21 && turn === 1) play.chip(1)
+  if (!t && !turn) play.corona(2)
+  if (t === 39 && turn === 1) play.shard()
+  if (t === 30 && turn === 3 && late) play.drag(3)
+  if (t === 27 && turn === 2) play.snap(2)
+  if (t === 3 && turn === 3) play.current(5)
+  if (t === 42 && bar % 8 === 3) play.scuff(0.75)
 }
 
 export function choir(t, bar, play) {
-  const end = bar % 4 === 3
-  if (!t && bar % 2 === 0) play.chorus(6)
-  if (t === 6 && bar % 4 === 1) play.swell(5)
-  if (t === 28 && end) play.inhale()
-  if (t === 32 && bar % 8 === 5) play.split(2)
-  if (t === 37 && bar % 4 === 2) play.exhale(4)
+  const turn = bar % 4
+  const reply = bar % 8 >= 4
+  if (!t && turn % 2 === 0) play.chorus(turn ? 4.5 : 6)
+  if (turn === 1 && t === 6) play.swell(5)
+  if (turn === 3 && t === 27) play.inhale()
+  if (turn === 1 && reply && t === 33) play.split(2)
+  if (turn === 2 && t === 36) play.exhale(4)
+  if (turn % 2 === 0 && (t === 18 || t === 27)) play.bell(t === 18 ? 73 : reply ? 68 : 71, 1.4)
 }
 
 export function cutup(t, bar, play) {
-  const flip = bar % 2
-  if (!t && !flip) play.stab(4)
-  if (t === 12 && bar % 4 === 1) play.current(2)
-  if (t === 7 && bar % 4 === 3) play.press(1, 0.33)
-  if (t === 19 && flip) play.smear(2)
-  if (t === 28 && !flip) play.vowel(54)
-  if (t === 31 && !flip) play.bite(61)
-  if (t === 37 && bar % 4 === 3) play.suck(56)
-  if (t === 43 && bar % 4 === 2) play.drag(0)
+  const turn = bar % 4
+  const late = bar % 8 >= 4
+  if (t === 0 && turn % 2 === 0) play.stab(turn ? 3 : 4)
+  if (t === 9 && turn % 2 === 0) play.bloom(5, late ? 2.4 : 4.6)
+  if (t === 12 && turn % 2) play.current(turn === 1 ? 3 : 4)
+  if (t === 6 && turn === 3) play.press(1, 0.33)
+  if (t === 18 && turn % 2) play.smear(2)
+  if (t === 21 && turn % 2 === 0) play.vowel(late ? 64 : 61)
+  if (t === 27 && turn % 2 === 0) play.bite(turn ? 66 : 64)
+  if (t === 36 && turn === 3) play.suck(56)
+  if (t === 42 && turn === 2 && late) play.drag(0)
 }
 
 export function coil(t, bar, play) {
-  const step = (bar * 48 + t) % 21
-  if (step === 0) play.accent(1)
-  if (step === 6 && bar % 4 === 2) play.squelch(1)
-  if (step === 9 && bar % 4 === 3) play.mute(3)
-  if (step === 15 && bar % 4 < 3) play.ring(2)
+  const turn = bar % 4
+  const step = [0, 9, 21, 30, 42].indexOf(t)
+  const line = turn % 2 ? [1, 3, 2, 1, 4] : [1, 1, 3, 2, 1]
+  if (step === 0 || step === 3) play.accent(line[step])
+  if (step === 2 && turn !== 3) play.squelch(line[step])
+  if (step === 1 || (step === 4 && bar % 8 >= 4)) play.mute(line[step])
+  if (t === 15 && turn % 2) play.ring(4)
+  if (!t && turn % 2 === 0) play.bloom(5, 5.2)
+  if (t === 6 && turn % 2) play.shadow(turn === 1 ? 61 : 64)
   if (t === 36 && bar % 8 === 7) play.laser()
 }
 
 export function haze(t, bar, play) {
-  const slow = bar % 2 === 0
-  if (t === 0 && slow) play.drift()
+  const turn = bar % 4
+  const slow = turn % 2 === 0
+  if (!t && slow) play.drift()
   if (t === 12 && !slow) play.bow(3)
-  if (t === 20 && bar % 4 === 2) play.rewind(4)
+  if (t === 21 && turn === 2) play.rewind(4)
   if (t === 30 && !slow) play.fall(5)
-  if (t === 5 && bar % 8 === 5) play.current(4)
-  if (t === 39 && bar % 4 === 2) play.blur()
+  if (t === 6 && bar % 8 === 5) play.current(4)
+  if (t === 39 && turn === 2) play.blur()
+  if (t === 9 && turn === 1) play.bloom(4, 5.7)
+  if (turn === 3 && (t === 3 || t === 21)) play.bell(t === 3 ? 73 : bar % 8 === 3 ? 68 : 66, 2.3)
 }
 
 export function ghost(t, bar, play) {
   const turn = bar % 4
-  const head = [68, 68, 66, 61][turn]
-  if (!t) play.flight(head, turn)
+  const head = bar % 8 < 4 ? [68, 68, 66, 61] : [68, 71, 69, 64]
+  if (t === (turn % 2 ? 9 : 0)) play.flight(head[turn], turn)
   if (t === 6 && bar % 8 === 4) play.double(61)
-  if (t === 16 && turn === 1) play.skip(64)
+  if (t === 21 && turn === 1) play.skip(64)
   if (t === 18 && turn % 2 === 0) play.wind(3)
-  if (t === 22 && bar % 8 === 7) play.splice(66)
+  if (t === 24 && bar % 8 === 7) play.splice(66)
   if (t === 27 && turn === 2) play.tail(5)
   if (t === 36 && turn === 2) play.frost(61)
-  if (t === 40 && bar % 8 === 3) play.updraft()
+  if (t === 39 && bar % 8 === 3) play.updraft()
+  if (t === 3 && turn === 3) play.bloom(5, 2.6)
 }

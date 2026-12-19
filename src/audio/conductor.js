@@ -1,4 +1,4 @@
-export const tempos = [132, 128, 140, 134, 158, 138, 146, 122]
+export const tempos = [128, 120, 132, 128, 152, 132, 136, 116]
 export const worldBars = 64
 const contours = [
   [0.46, 0.57, 0.57, 0.67, 0.42, 0.18, 0.76, 0.72, 0.42],

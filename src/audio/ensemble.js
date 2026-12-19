@@ -30,53 +30,43 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     key('veil1', chord[i], level, len, pan, 0.83, 0.094)
     key('veil2', chord[i] + 0.031, level * 0.61, len * 0.94, -pan, 0.78, 0.26)
   }
-  const line = [68, 66, 61, 64, 59, 61]
-  const second = [61, 59, 57, 56, 52, 54]
-  function strand(phase, step, answer) {
-    const k = Math.floor(phase / step)
-    const n = k % line.length
-    const note = (answer ? second : line)[n]
-    const long = n === 0 || n === 3
-    const vol = answer ? 0.183 : long ? 0.264 : 0.216
-
-    const pan = (answer ? -0.53 : 0.21) + 0.2 * side(k)
-    key(answer ? 'veil2' : 'veil0', note, vol, long ? 2.45 : 1.28, pan, 0.71, answer ? 0.083 : 0.024)
-    if (long) key('felt', note, 0.069 + 0.058 * x, 0.4, pan, 0.51, 0.006)
-  }
   function choir(i, len, pan) {
     drift(i, 0.136, len, pan)
-    key('choir', chord[i], 0.047, len, pan, 0.83, 0.23, 49)
+    key('choir', chord[i], 0.091, len, pan, 0.83, 0.23, 49)
   }
   function haze(i, len, pan) {
     drift(i, 0.175, len, pan)
     key('stream1', chord[i] + 12, 0.065, len, -pan, 0.84, 0.31)
   }
   function synth(i, open, duration) {
-    key(
-      open ? 'open' : 'acid',
-      chord[i] - 12,
-      open ? 0.194 : 0.162,
-      duration,
-      side(i) * 0.49,
-      0.22,
-      0.003,
-      37,
-    )
+    key(open ? 'open' : 'acid', chord[i], open ? 0.151 : 0.124, duration, side(i) * 0.49, 0.22, 0.003, 37)
   }
   const phrases = {
-    suspend(m) {
-      key('stream0', m, 0.164, 8.6, -0.52, 0.68, 0.17)
-      key('stream1', m + 7, 0.118, 7.9, 0.64, 0.76, 0.35)
+    bloom(top, beats) {
+      key('bloom', chord[2], 0.123, beats, -0.56, 0.47, 0.025)
+      key('bloom', chord[top] + 0.05, 0.137, beats * 0.88, 0.51, 0.57, 0.048)
+    },
+    bell(m, beats) {
+      key('felt', m, 0.197, beats, side(m), 0.51)
+      key('fold1', m, 0.089, 0.39, -side(m), 0.35)
+    },
+    suspend(i) {
+      key('stream0', chord[i], 0.112, 6.8, -0.52, 0.6, 0.17)
+      key('stream1', chord[5], 0.094, 6.5, 0.64, 0.67, 0.35)
+      velvet(3, 0.112, 2.4)
+      velvet(4, 0.086, 1.8)
     },
     halo(m) {
-      key('stream2', m, 0.163, 5.2, 0.58, 0.63, 0.24)
-      key('stream0', m - 5.01, 0.127, 5.42, -0.67, 0.69, 0.34)
+      key('stream2', m, 0.121, 3.2, 0.58, 0.63, 0.24)
+      key('stream0', m - 5.01, 0.096, 3.42, -0.67, 0.69, 0.34)
     },
-    thread(t, step) {
-      strand(t, step, false)
+    thread(m, long) {
+      key('veil0', m, long ? 0.24 : 0.195, long ? 1.64 : 0.79, 0.19, 0.52, 0.012)
+      key('velvet0', m, 0.173 + 0.08 * x, long ? 1.36 : 0.66, -0.12, 0.39, 0.004, 49)
     },
-    shadow(t, step) {
-      strand(t, step, true)
+    shadow(m) {
+      key('veil2', m, 0.18, 2.16, -0.46, 0.66, 0.063)
+      key('felt', m, 0.114, 0.62, -0.26, 0.51, 0.006)
     },
     current(i) {
       drift(i, 0.185, 4.7, -0.46)
@@ -108,8 +98,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
         0.001,
       )
     },
-    pluck(m) {
-      const k = Math.floor(tick / 10)
+    pluck(m, k) {
       key('fold1', m - (bar % 8 > 4 && k % 2 ? 12 : 0), k % 3 ? 0.166 : 0.21, 0.91, side(k), 0.58)
     },
     orbit(m) {
@@ -126,7 +115,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       const ratio = 0.756 + 0.41 * x + 0.194 * side(tick)
       play(
         samples['tear' + i],
-        gain * 0.147,
+        gain * 0.102,
         ratio,
         0.66 * side(bar + i),
         0.135,
@@ -146,7 +135,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       const offset = 2460 + Math.floor(x * 3168)
       play(
         samples['tear' + i],
-        gain * 0.18,
+        gain * 0.123,
         -0.45 - 0.29 * x,
         -side(bar),
         0.31,
@@ -187,10 +176,11 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       key('mouth0', chord[i] + 12, 0.205, 0.72, -0.26, 0.46, 0.045, 61, 0.35)
     },
     vowel(m) {
-      key('sigh1', m, 0.191, bar % 2 ? 0.66 : 0.21, 0.17, 0.32)
+      key('sigh1', m, 0.218, 0.58, 0.17, 0.32)
+      key('mouth1', m, 0.142, 0.46, -0.22, 0.43, 0.012)
     },
     bite(m) {
-      key('sigh0', m + 0.11, 0.165, 0.23, -0.27, 0.21)
+      key('sigh0', m + 0.11, 0.198, 0.37, -0.27, 0.21)
     },
     suck(m) {
       key('sigh2', m, 0.164, 0.66, 0.29, 0.45, 0.032, 61, 0.31)
@@ -266,7 +256,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     ;({ chord, bar, x, tick, energy } = context)
     beat = context.B
     while (recent.length && (tick < recent[0].tick || tick - recent[0].tick >= 3)) recent.shift()
-    gain = duck * (0.84 + energy * 0.21)
+    gain = duck * (0.99 + energy * 0.22)
     const song = melodies[parts.active[2]].play
     if (manual) {
       energy = 1
@@ -281,7 +271,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     const bus = manual ? 2 : 3
     if (type === 3 || type === 6) play(samples.felt, amp * 0.164, rate, pan, 0.51, len, 0.002, 0.048, bus)
     play(
-      samples[type === 0 ? 'fold' + Math.round(2 + 3 * (x ?? 0.32)) : instrument.key],
+      samples[type === 0 ? 'fold' + Math.round(1 + 3 * (x ?? 0.32)) : instrument.key],
       amp * instrument.level,
       rate,
       pan,

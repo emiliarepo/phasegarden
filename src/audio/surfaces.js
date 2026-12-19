@@ -2,6 +2,22 @@ export function surfaces(sound, noise, hz) {
   const { exp, tanh, sin, PI } = Math
   const turn = 2 * PI
   const wave = (cycles) => sin(turn * cycles)
+  sound(
+    'bloom',
+    4.8,
+    (t) => {
+      const cycle = 277.18263 * t + 0.016 * wave(0.7 * t)
+      const spread = 0.0031 * cycle + 0.029 * wave(0.43 * t)
+      const brightness = 0.42 + 0.48 * exp(-2.7 * t) + 0.1 * wave(0.62 * t)
+      let tone = 0
+      for (let h = 1; h <= 12; h++) {
+        const pair = wave(h * (cycle - spread)) + wave(h * (cycle + spread) + 0.17 * h)
+        tone += ((pair + wave(h * cycle)) * brightness ** (h / 4)) / h
+      }
+      return tanh(tone * 0.51) * (1 - exp(-t * 26)) * exp(-t * 0.68)
+    },
+    0.24,
+  )
   const ratios = [1, 1.503, 2.001, 2.997, 4.98, 6.93, 8.12, 12.09, 14.86, 20.25]
   for (let i = 0; i < 6; i++) {
     const pressure = i / 5
