@@ -1,3 +1,4 @@
+import { kits } from './kits.js'
 import { createEnsemble } from './ensemble.js'
 import { voicePool } from './voices.js'
 import { createMix } from './mix.js'
@@ -7,7 +8,7 @@ import { lowEnd } from './bass.js'
 import { buildup } from './lift.js'
 import { meters } from './meters.js'
 import { conductor, tempos, worldBars } from './conductor.js'
-import { sequencer } from './pattern.js'
+import { opening, sequencer } from './pattern.js'
 import { percussion } from './percussion.js'
 import { breakDeck, spliceTape } from './breaks.js'
 import { notes, chords, changes, themes } from './harmony.js'
@@ -16,7 +17,8 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     mask = ringLength - 1
   const tapeL = new Float32Array(ringLength),
     tapeR = new Float32Array(ringLength)
-  const pool = voicePool(rate, samples.thud, ringLength)
+  const kicks = new Set(kits.map((name) => samples[name + 'Kick']))
+  const pool = voicePool(rate, kicks, ringLength)
   const { play } = pool
   const pilot = conductor(seed)
   const pattern = sequencer(seed)
@@ -426,7 +428,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       cutQueued = false
       flare = 1
       impact = 1
-      play(samples.thud, 0.79, 0.984)
+      drums.kick(currentKit(), 1.25, 0)
       play(samples.splash, 0.146, 0.68, -0.21, 0.4)
       play(samples.breath, 0.105, 1.27, 0, 0.72, 1.4, 0.01, 0.7, 2, 27100)
     }
@@ -512,7 +514,9 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     }
   }
 
-  const kits = [0, 1, 2, 3, 4, 5, 6, 7, 3, 6, 2, 7]
+  function currentKit() {
+    return kits[band.picked[0] < 0 ? opening[world] : band.picked[0]]
+  }
   let style, index, step, strength, dropping
   function weight(row) {
     if (hitMask & (1 << row)) return 1
@@ -535,7 +539,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     },
     hat() {
       dust = weight(2)
-      if (style === 6 || x > 0.7) cue.clank = dust * 0.83
+      if (style === 'helios' || style === 'switchyard' || x > 0.7) cue.clank = dust * 0.83
       if (pattern.active >= 10) drums.metal(index, dust, x, pattern.active === 11)
       else drums.air(style, dust, index, x, chord)
     },
@@ -544,7 +548,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     },
   }
   function playStep(slot, energy, isDrop) {
-    style = kits[pattern.active]
+    style = currentKit()
     step = slot
     index = bar * 16 + slot
     strength = energy

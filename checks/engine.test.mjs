@@ -5,7 +5,7 @@ import { captureCalls } from '../src/audio/calls.js'
 import { score } from '../src/audio/score.js'
 import { choices, hooks } from '../src/audio/parts.js'
 import { breakDeck } from '../src/audio/breaks.js'
-import { makeBank } from '../src/audio/sounds.js'
+import { makeBank, sections } from '../src/audio/sounds.js'
 import { transport } from '../src/audio/transport.js'
 import { exportWave } from '../src/audio/wave.js'
 
@@ -260,4 +260,31 @@ test('a tap sounds within one audio block and leaves energy and tone alone until
   synth.command(['cancel'])
   for (let i = 0; i < 60; i++) synth.audio(l, r)
   assert(!frame.holding && !frame.flare && !frame.pressed)
+})
+
+test('each world has a distinct kick, backbeat, hat and playable lead across bank preparation paths', () => {
+  const workers = Object.assign({}, ...[...sections].reverse().map(makeBank))
+  const rate = 32000
+  const clear = [0, 1, 2, 3].map((row) => [0, ['transform', row, 'clear']])
+  for (const action of [
+    ['hit', 0],
+    ['hit', 1],
+    ['hit', 2],
+    ['on', 0.5, 0.5],
+  ]) {
+    const heard = []
+    for (let first = 0; first < 8; first++) {
+      const events = [...clear, [0, ['mute', 2]], [0, action]]
+      const take = { first, seed: 71, tour: false, events, length: 6400 }
+      const audio = new Int16Array(exportWave(bank, take, rate), 44)
+      assert(
+        audio.some((sample) => Math.abs(sample) > 200),
+        'silent ' + action + ' in world ' + first,
+      )
+      assert.deepEqual(audio, new Int16Array(exportWave(workers, take, rate), 44))
+      for (const other of heard)
+        assert.notDeepEqual(audio, other, 'duplicate ' + action + ' in world ' + first)
+      heard.push(audio)
+    }
+  }
 })

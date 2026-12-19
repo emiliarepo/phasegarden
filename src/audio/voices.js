@@ -1,4 +1,4 @@
-export function voicePool(rate, kick, ringLength) {
+export function voicePool(rate, kicks, ringLength) {
   let count = 0
   const out = { left: 0, right: 0, wetL: 0, wetR: 0 }
   const voices = Array.from({ length: 96 }, () => ({
@@ -27,10 +27,10 @@ export function voicePool(rate, kick, ringLength) {
     offset = 0,
   ) {
     if (amp < 0.0004 || count === voices.length) return
-    if (buf === kick) {
+    if (kicks.has(buf)) {
       for (let j = 0; j < count; j++) {
         const v = voices[j]
-        if (v.buf === buf) {
+        if (kicks.has(v.buf)) {
           v.life = Math.min(v.life, v.age + rate * 0.012)
           v.r = 1 / (rate * 0.012)
         }

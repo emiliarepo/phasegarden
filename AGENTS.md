@@ -11,3 +11,5 @@
 ## Deliver changes
 
 Unless the user asks otherwise, push requested changes to a dedicated branch after verification. Open a new pull request against `main` and enable auto-merge. If the PR is already eligible, merge it without bypassing required checks or reviews. Share the PR link and confirm whether it merged or is still waiting.
+
+Use the current assistant for implementation and verification. Skip optional agent reviews and workflow steps that require extra agents. Do not ask to use other agents unless the user requests them.

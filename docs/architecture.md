@@ -12,6 +12,8 @@
 | Lead programs and kit calls | `src/audio/programs.js` |
 | Voice selection, chords, articulations | `src/audio/parts.js`, `harmony.js`, `ensemble.js` |
 | Sample generation | `src/audio/sounds.js`, `material.js`, `pressings.js`, `surfaces.js` |
+| World kicks, snare heads, wires and hats | `src/audio/kits.js`, `percussion.js` |
+| Playable lead synthesis | `src/audio/instruments.js`, `parts.js`, `ensemble.js` |
 | Drum hits and bass envelopes | `src/audio/percussion.js`, `bass.js` |
 | Clock, gestures, builds and tape cuts | `src/audio/score.js`, `lift.js`, `breaks.js` |
 | Voice allocation, mix, delay and metering | `src/audio/voices.js`, `mix.js`, `meters.js` |
@@ -34,6 +36,10 @@ Each number in `src/ui/worlds/` matches the zero-based stage order. The WebP pre
 For example, a reversed 13-step kick uses one cursor calculation in the sequencer. The kick voice, the JavaScript highlight and the light on the orbit all follow the resulting audio frame. A tape cut can interrupt the drums without losing the underlying pattern.
 
 Each world has a lead and a bass voice. They stay in place until the performer chooses a different sound or world. In Auto, the first 32 bars establish a motif. Bars 33–40 make room for a different drum pattern, then the main groove returns. A hand on the stage takes control for two bars. The 64-bar length belongs to the conductor.
+
+The opening groove selects the drum kit. Automatic rhythm changes keep that kit, with metal hits on the Alloy and Melt breaks. Picking a beat in Mix brings its kit along until you choose Follow. The snare head and wires have separate envelopes so a ghost hit can sound mostly like the head. All kicks share a choke group, including the kick on release.
+
+The melody’s `key` in `parts.js` selects the instrument for taps and solos. Its sample starts at C♯4, MIDI note 61. The same sound appears in the lead program alongside supporting voices. Generate new sounds in the bank so playback only needs to trigger them.
 
 The optional **Code** view shows JavaScript from the functions the engine actually runs. The build collects playable arguments by stepping through 16 bars of each program in `calls.js`. Keep one named call per playable line and cover every branch in that span. Clicking a line cycles its captured arguments. No text is evaluated. The visual idea comes from [TidalCycles](https://tidalcycles.org/). The engine is independent and uses its own clock and synthesis.
 
