@@ -1,6 +1,7 @@
 import { dice, pick, weighted } from './chance.js'
 import { chords, changes, notes } from './harmony.js'
 import { hooks } from './hooks.js'
+import { interval, lines } from './lines.js'
 
 // One thing leads at a time. Weights are for melody, beat and space in each world.
 // A plan covers eight bars in pairs: a states the hook, b closes it, a dash leaves room.
@@ -18,13 +19,6 @@ const leanings = [
   [4, 2, 1],
   [2, 4, 1],
   [2, 0, 4],
-]
-// Offsets from the chord's root for each quarter of a bar's second half.
-const walks = [
-  [0, 0, 0, 0],
-  [0, 0, 0, 12],
-  [0, 0, 7, 12],
-  [0, 12, 0, 12],
 ]
 // A steady figure over the upper notes of the chord. A dot is a rest.
 const weaves = [
@@ -73,6 +67,7 @@ export function composer(seed) {
     roll,
     parts = [],
     kit,
+    tone,
     learnt = null,
     until = 0
   const line = {
@@ -103,6 +98,17 @@ export function composer(seed) {
       wire: 0.82 + 0.4 * roll(94),
       air: 0.8 + 0.42 * roll(95),
       tail: 0.5 + 0.6 * roll(96),
+      thump: 0.92 + 0.18 * roll(97),
+      weight: 0.8 + 0.5 * roll(98),
+      click: roll(99),
+    }
+    tone = {
+      edge: 0.6 + 1.2 * roll(101),
+      colour: roll(102),
+      ratio: pick([1, 2, 3], roll(103)),
+      snap: 0.5 + 1.2 * roll(104),
+      length: 0.9 + 0.5 * roll(105),
+      grit: roll(106),
     }
     choose()
   }
@@ -216,9 +222,14 @@ export function composer(seed) {
     return line
   }
 
-  function bass(kind, index) {
-    const walk = walks[Math.floor((kind ? 4 : 2) * roll(kind, 51))]
-    return index % 16 < 8 ? 0 : walk[(index % 8) >> 1]
+  // The bass note for a step, in semitones above the chord's root.
+  function bass(kind, bar, step, alone) {
+    const set = lines[kind][alone ? 'alone' : 'under']
+    const middle = part(bar) === parts[1]
+    const first = Math.floor(set.length * roll(kind, 51))
+    const written =
+      set[(first + (middle ? 1 + Math.floor((set.length - 1) * roll(kind, 52)) : 0)) % set.length]
+    return interval(written[bar % 2][step], chord(bar), chord(bar + 2)[0])
   }
 
   return {
@@ -230,6 +241,10 @@ export function composer(seed) {
     bass,
     get kit() {
       return kit
+    },
+    // How this visit's bass is built.
+    get tone() {
+      return tone
     },
     get key() {
       return Math.floor(roll(71) * 5) - 2

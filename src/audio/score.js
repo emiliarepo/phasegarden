@@ -34,7 +34,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
   let previous = null,
     triggered = null,
     hitMask = 0
-  const bass = lowEnd(rate, keyed)
+  const bass = lowEnd(rate, keyed, () => tune.tone)
   const meter = meters(rate)
   const drums = percussion({ samples, play, rand, pitch: keyed, tuning: () => tune.kit })
   const cue = { spark: 0, clank: 0 }
@@ -492,7 +492,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
         ? pattern.schedule({ world, bar, slot: s, x, energy, auto: tour, visit, detail: stance.detail })
         : 0
     const preview = n % 3 === 0 ? band.advance(world, pattern.active) : 0
-    if (flying && age === 0) bass.strike(band.active[1], chord[0], B, 0, 1.07, x, 0, true)
+    if (flying && age === 0) bass.strike(band.active[1], chord[0], B, 0, 1.07, x, 0, 4, true)
     const steady = manual || preview || pattern.locked || slicing || playing || flying || hold
     const layers = steady ? 31 : plan.lanes(scene, part, n)
     veil = steady ? 0 : plan.veil(scene, part, n)
@@ -614,8 +614,11 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       if (dropping) return
       const hit = weight(3)
       const type = band.active[1]
-      const [at, root, shift] = [index, chord[0], tune.bass(type, index)]
-      later(hit.late, () => bass.strike(type, root, B, at, hit.level, x, shift))
+      const [at, root, shift] = [index, chord[0], tune.bass(type, bar, step, scene.beatLed)]
+      // The filter opens as the section does.
+      const open = clamp(x + 0.35 * (scene.glow - 0.4))
+      const gap = pattern.gap(3)
+      later(hit.late, () => bass.strike(type, root, B, at, hit.level, open, shift, gap))
     },
   }
   function playStep(slot, energy, isDrop) {

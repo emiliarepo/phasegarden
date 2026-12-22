@@ -115,6 +115,12 @@ export function sequencer(seed) {
         split: player.split(active, row, at, slot, energy, x, detail),
       }
     },
+    // Steps until a row plays again.
+    gap(row) {
+      const length = lengths[row]
+      for (let i = 1; i < length; i++) if (rows[row] & (1 << ((cursors[row] + i) % length))) return i
+      return length
+    },
     litter(tick) {
       return player.litter(active, tick, now.energy, now.x, now.detail)
     },

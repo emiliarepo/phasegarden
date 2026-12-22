@@ -7,6 +7,7 @@ import { captureCalls } from '../src/audio/calls.js'
 import { hooks as tunes } from '../src/audio/hooks.js'
 import { changes, chords } from '../src/audio/harmony.js'
 import { form } from '../src/audio/form.js'
+import { interval, lines } from '../src/audio/lines.js'
 import { composer, friction } from '../src/audio/composer.js'
 import { score } from '../src/audio/score.js'
 import { choices, hooks } from '../src/audio/parts.js'
@@ -472,4 +473,26 @@ test('every written beat gets its turn, and the middle section moves to another 
     }
     assert.equal(used.size, beats.length, name)
   }
+})
+
+test('bass lines stay in range, start on the root and step into the next chord', () => {
+  for (const loop of changes.flat())
+    for (const [i, id] of loop.entries()) {
+      const chord = chords[id]
+      const next = chords[loop[(i + 1) % 4]][0]
+      for (const mark of '.3578b>') {
+        const note = chord[0] + interval(mark, chord, next)
+        assert(note >= 23 && note <= 50, `${mark} over ${id} gives ${note}`)
+      }
+      const step = Math.abs(chord[0] + interval('>', chord, next) - next)
+      if (next !== chord[0]) assert(step === 1 || step === 2, `${id} leads in by ${step}`)
+    }
+  for (const { under, alone } of lines) for (const line of [...under, ...alone]) assert.equal(line[0][0], '.')
+  const heard = new Set()
+  for (let seed = 1; seed <= 100; seed++) {
+    const tune = composer(seed)
+    tune.begin(6, 0)
+    heard.add(Array.from({ length: 128 }, (_, s) => tune.bass(4, s >> 4, s % 16, false)).join())
+  }
+  assert(heard.size > 40, heard.size + ' lines')
 })

@@ -13,7 +13,11 @@ export function percussion({ samples, play, rand, pitch, tuning }) {
   function kick(name, strength, step) {
     const accent = step % 4 === 0 ? 1 : 0.81
     const len = name === 'undertow' || name === 'whiteout' ? 0.42 : 0.25
-    play(samples[name + 'Kick'], 0.5 * strength * accent, pitch(0), 0, 0.013, len, 0.00062, 0.044)
+    const { thump, weight, click, hat } = tuning()
+    const amp = strength * accent
+    play(samples[name + 'Kick'], 0.5 * amp, pitch(0) * thump, 0, 0.013, len * weight, 0.00062, 0.044)
+    // A little of the visit's hat on the attack, pitched right down.
+    if (click > 0.3) play(samples[hat + 'Hat'], 0.13 * click * amp, 0.42, 0, 0.03, 0.022, 0.0005, 0.014)
     if (name === 'slipstream') rush(step === 0 ? 0 : 10, strength * 0.16, 1.03, -0.08)
   }
   // `room` throws the wires into the reverb.

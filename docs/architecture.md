@@ -12,6 +12,7 @@
 | Combining groove rows, splits and lateness | `src/audio/rhythm.js` |
 | Choice of hooks, chords, key, focus and drum voicing | `src/audio/composer.js` |
 | Sections, rests, breakdowns and returns | `src/audio/form.js` |
+| Written bass lines | `src/audio/lines.js` |
 | Written hooks for each lead program | `src/audio/hooks.js` |
 | Written chord loops for each world | `src/audio/harmony.js` |
 | Instruments built for each visit | `src/audio/workshop.js` |
@@ -22,7 +23,8 @@
 | Sample generation | `src/audio/sounds.js`, `material.js`, `pressings.js`, `surfaces.js` |
 | World kicks, snare heads, wires and hats | `src/audio/kits.js`, `percussion.js` |
 | Fixed melodic samples | `src/audio/instruments.js` |
-| Drum hits and bass envelopes | `src/audio/percussion.js`, `bass.js` |
+| Drum hits | `src/audio/percussion.js` |
+| Bass tone and envelopes | `src/audio/bass.js` |
 | Clock, gestures, builds and tape cuts | `src/audio/score.js`, `lift.js`, `breaks.js` |
 | Voice allocation, mix, delay and metering | `src/audio/voices.js`, `mix.js`, `meters.js` |
 | Takes, replay and export | `src/audio/transport.js`, `wave.js` |
@@ -44,6 +46,8 @@ Each number in `src/ui/worlds/` matches the zero-based stage order. The WebP pre
 The take's seed decides everything that is not played by hand. `chance.js` hashes the seed with a position, such as a bar and a step, so asking for one number never changes another. Never use `Math.random()` or a running generator for a musical choice. Replay depends on this.
 
 **Drums.** Beats are written by hand in `beats.js` and played as written. A style is what the Mix view names. Each world's own style has seven beats and the four guest styles have three. `rhythm.js` draws one for a visit and another for the middle section. Kick and snare always come from the same beat. The hat or bass row may come from a sibling. Energy decides how many of the written hits play, strongest first. Splits, displaced hits and late snares belong to a place in a four-bar phrase and return there, so they are heard as part of the beat. Fill-in strokes use the kit's own hat, wires and break.
+
+**Bass.** The beat decides when the bass plays and `lines.js` decides which note. A line covers one chord for two bars and is written as chord degrees, so it fits any progression. The last steps lead into the next chord. Each voice has six lines that sit under a tune and three busier ones for sections without one. `composer.js` also draws a tone for every visit, which `bass.js` turns into brightness, harmonics, attack and length. Glide and Reese hold each note until the next.
 
 **Focus.** One thing leads at a time. `focus` in `composer.js` gives each eight bars to the melody, the beat or space, weighted by world. While the beat leads, the hook is stated less often and textures stop. While the melody leads, the drums stay plain. Add detail to the part in front instead of adding another layer.
 
