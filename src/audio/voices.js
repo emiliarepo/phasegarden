@@ -1,5 +1,11 @@
 export function voicePool(rate, kicks, ringLength) {
   let count = 0
+  // Everything melodic gives up the low end to the kick and bass.
+  const cut = 1 - Math.exp((-2 * Math.PI * 175) / rate)
+  const wetCut = 1 - Math.exp((-2 * Math.PI * 260) / rate)
+  const thump = 1 - Math.exp((-2 * Math.PI * 320) / rate)
+  const lows = new Float64Array(6)
+  const far = new Float64Array(4)
   const out = { left: 0, right: 0, wetL: 0, wetR: 0 }
   const voices = Array.from({ length: 96 }, () => ({
     buf: null,
@@ -65,11 +71,16 @@ export function voicePool(rate, kicks, ringLength) {
       }
     }
   }
-  function mix(drum, backing, pump, lift, levels) {
+  // `veil` moves the drums into the next room: 0 is clear, 1 leaves only the thump.
+  function mix(drum, backing, pump, lift, levels, veil = 0) {
     let beat = 0,
       music = 0
     let left = 0,
       right = 0,
+      tuneL = 0,
+      tuneR = 0,
+      beatL = 0,
+      beatR = 0,
       wetL = 0,
       wetR = 0
     for (let j = count - 1; j >= 0; j--) {
@@ -94,8 +105,16 @@ export function voicePool(rate, kicks, ringLength) {
         R = z * v.right
       if (rhythmic) beat += L + R
       else music += L + R
-      left += L
-      right += R
+      if (v.bus === 1 || v.bus === 3) {
+        tuneL += L
+        tuneR += R
+      } else if (rhythmic) {
+        beatL += L
+        beatR += R
+      } else {
+        left += L
+        right += R
+      }
       wetL += L * v.wet
       wetR += R * v.wet
       v.n += v.dx
@@ -108,6 +127,30 @@ export function voicePool(rate, kicks, ringLength) {
       }
     }
 
+    if (veil > 0.001) {
+      const open = Math.min(1, thump * 2 ** (6 * (1 - veil)))
+      far[0] += open * (beatL - far[0])
+      far[1] += open * (beatR - far[1])
+      far[2] += open * (far[0] - far[2])
+      far[3] += open * (far[1] - far[3])
+      const hidden = Math.min(1, veil * 4)
+      beatL += hidden * (far[2] - beatL)
+      beatR += hidden * (far[3] - beatR)
+    }
+    left += beatL
+    right += beatR
+    lows[0] += cut * (tuneL - lows[0])
+    lows[1] += cut * (tuneR - lows[1])
+    tuneL -= lows[0]
+    tuneR -= lows[1]
+    lows[2] += cut * (tuneL - lows[2])
+    lows[3] += cut * (tuneR - lows[3])
+    left += 1.3 * (tuneL - lows[2])
+    right += 1.3 * (tuneR - lows[3])
+    lows[4] += wetCut * (wetL - lows[4])
+    lows[5] += wetCut * (wetR - lows[5])
+    wetL -= lows[4]
+    wetR -= lows[5]
     out.beat = beat * 0.5
     out.music = music * 0.5
     out.left = left

@@ -2,14 +2,16 @@
 
 **[Play Phase Garden in your browser](https://phasegarden.pages.dev/)**
 
-Tap the artwork to play a note. Two bars later, hear it come back as part of the track. Each of the eight worlds pairs an animated scene with its own sound, from Orchid’s deep house pulse to Slipstream’s jungle breaks and Whiteout’s drifting chords.
+Every set is put together as it plays. Each time you start or change worlds, it picks a tune and a chord loop, builds new instruments to play them, and draws its own beat, key and tempo.
+
+Tap the artwork to play a note. Two bars later, hear it come back as part of the track. Play four or more and the band adopts them as its melody for 16 bars. Each of the eight worlds pairs an animated scene with its own sound, from Orchid’s deep house pulse to Slipstream’s jungle breaks and Whiteout’s drifting chords.
 
 The browser synthesizes every sound and renders the visuals in real time. You can play a whole set and save it as a stereo WAV without installing anything.
 
 ## Play your first set
 
 1. Tap the artwork to start, or choose **Autopilot** to hear a 64-bar set in each world. Tap the world name to switch scenes.
-2. Drag up to add energy or right to brighten the sound. Hold still to build, then release to bring your last few notes into the lead.
+2. Drag up to fill out the beat, or right to brighten the sound and break the rhythm up. Hold still to build, then release to bring your last few notes into the lead.
 3. Open **Mix** to change the beat, bass or melody. In **Studio**, edit the rhythm in **Steps** or tap a playable line in **Code** to hear what it does.
 4. Pause to replay, take over or save up to 16 minutes of audio. **Save before reloading or starting a new set.** The current take lives in memory.
 

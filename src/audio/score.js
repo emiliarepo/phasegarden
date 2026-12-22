@@ -11,7 +11,10 @@ import { conductor, tempos, worldBars } from './conductor.js'
 import { opening, sequencer } from './pattern.js'
 import { percussion } from './percussion.js'
 import { breakDeck, spliceTape } from './breaks.js'
-import { notes, chords, changes, themes } from './harmony.js'
+import { composer } from './composer.js'
+import { form } from './form.js'
+import { workshop } from './workshop.js'
+import { notes } from './harmony.js'
 export function score(rate, samples, seed, send, first = 0, tour = false) {
   const ringLength = rate > 80000 ? 1 << 19 : 1 << 18,
     mask = ringLength - 1
@@ -23,18 +26,23 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
   const pilot = conductor(seed)
   const pattern = sequencer(seed)
   const band = parts()
+  const tune = composer(seed)
+  tune.begin(first, 0)
+  const plan = form(seed)
+  plan.begin(first, 0)
+  const shop = workshop(seed, first)
   let previous = null,
     triggered = null,
     hitMask = 0
-  const bass = lowEnd(rate, pitch)
+  const bass = lowEnd(rate, keyed, () => tune.tone)
   const meter = meters(rate)
-  const drums = percussion({ samples, play, rand, pitch })
+  const drums = percussion({ samples, play, rand, pitch: keyed, tuning: () => tune.kit })
   const cue = { spark: 0, clank: 0 }
-  const ensemble = createEnsemble({ samples, play, pitch, tuning, grain, cue, parts: band })
-  const up = buildup({ grain, play, samples, rate, pitch })
+  const ensemble = createEnsemble({ samples, play, pitch: keyed, tuning, grain, cue, parts: band, shop })
+  const up = buildup({ grain, play, samples, rate, pitch: keyed })
   const drawBreak = breakDeck(rand)
   let tempoOverride = 0,
-    bpm = tempos[first],
+    bpm = tune.tempo(tempos[first]),
     B = 60 / bpm,
     clock = 0,
     sounded = 0,
@@ -53,6 +61,10 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
   }
   function pitch(semitones) {
     return 2 ** (semitones / 12)
+  }
+  // Every part follows the key drawn for this visit.
+  function keyed(semitones) {
+    return pitch(semitones + tune.key)
   }
   const ratios = [0, 0.117, 0.039, 0.1564, -0.1369, -0.0196, -0.098, 0.0196, 0.137, -0.1564, -0.036, -0.1173]
   function tuning(m) {
@@ -102,7 +114,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     flare = 0,
     shift = 0,
     motion = 0,
-    chord = chords[changes[world][0]]
+    chord = tune.chord(0)
   let dust = 0,
     gate = 1,
     free = true
@@ -111,6 +123,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     const n = Math.floor((((i + (speed < 0 ? 0.973 : 0)) * 60) / 144) * 8000)
     play(s, velocity, speed, pan, room, length, 0.00038, 0.005, bus, n)
   }
+  const pitches = new Uint8Array(6)
   const riff = new Uint8Array(6),
     rhythm = new Uint8Array(6),
     slots = new Int32Array(6)
@@ -125,6 +138,37 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     heldSamples = 0
   let autoRise = false,
     themeStart = -1
+  // Four or more fresh notes from the performer replace the written tune.
+  let adopted = -1,
+    stance = tune.focus(0, 0),
+    scene = plan.scene(0, tour, y, x)
+  // Section levels, eased so a new scene never clicks.
+  let beatLevel = scene.beat,
+    tuneLevel = scene.tune,
+    veil = 0,
+    veiled = 0
+  function learn() {
+    if (lastSlot === adopted || pressed) return
+    const phrase = []
+    for (let pos = lastSlot; pos >= 0 && phrase.length < 8 && lastSlot - pos < 28; pos--)
+      if (written[pos & 127] === pos) phrase.unshift({ s: pos, index: memory[pos & 127] })
+    if (phrase.length < 4) return
+    adopted = lastSlot
+    const from = phrase[0].s
+    tune.adopt(
+      phrase.map(({ s, index }) => ({ s: s - from, index })),
+      bar,
+    )
+  }
+  // Strokes that fall between ticks, soonest first.
+  const upcoming = []
+  function later(seconds, run) {
+    if (seconds <= 0) return run()
+    const at = sample + Math.round(seconds * rate)
+    let i = upcoming.length
+    while (i && upcoming[i - 1].at > at) i--
+    upcoming.splice(i, 0, { at, run })
+  }
   function gather(theme = false) {
     size = figure = 0
     if (lastSlot >= 0 && !theme) {
@@ -136,23 +180,26 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       for (let i = 0; i < size; i++) {
         const j = slots[size - i - 1] & 127
         riff[i] = memory[j]
+        pitches[i] = notes[memory[j]]
         positions[i] = Math.round(2047 * originX[j]) + 2048 * Math.round(2047 * originY[j])
       }
     } else {
       slots.fill(-1)
       positions.fill(0)
-      riff.set(themes[world])
-      size = themes[world].length
-      if (theme && visit % 2) riff.subarray(0, size).reverse()
+      const motif = tune.theme
+      size = motif.length
+      motif.forEach((note, i) => {
+        riff[i] = note.index
+        pitches[i] = note.m
+        rhythm[i] = note.s
+      })
     }
     if (lit >= size) lit = -1
     const span = slots[0] - slots[size - 1]
     for (let i = 0; i < size; i++) {
       figure += 16 ** i * (riff[i] - 7)
-      const beat =
-        slots[0] < 0
-          ? i * 3
-          : Math.round((slots[size - 1 - i] - slots[size - 1]) * Math.min(1, 13 / Math.max(1, span)))
+      if (slots[0] < 0) continue
+      const beat = Math.round((slots[size - 1 - i] - slots[size - 1]) * Math.min(1, 13 / Math.max(1, span)))
       rhythm[i] = i ? Math.min(13 - 2 * (size - 1 - i), Math.max(rhythm[i - 1] + 2, beat)) : 0
     }
   }
@@ -170,22 +217,10 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     }
     if (size === 1 && step === 24) return
     if (pos < 0) return
-    lit = repeat === 2 ? size - 1 - pos : pos
-    const base = notes[riff[lit]]
+    lit = pos
+    const m = pitches[lit]
     const pan = (riff[lit] - 13) * 0.082
     const accent = pos === 0 || pos === size - 1
-    let m = base
-    if ((repeat === 1 && pos === size - 1) || repeat === 3 || (size === 1 && step)) {
-      const target = base + (step < 24 ? 5 : -3)
-      m = chord[1]
-      for (let i = 1; i <= 5; i++)
-        for (let shift = 0; shift <= 12; shift += 12) {
-          const n = chord[i] + shift
-          if (Math.abs(n - target) < Math.abs(m - target)) m = n
-        }
-    }
-    if (m < 49) m += 12
-    if (m > 76) m -= 12
     const next =
       size === 1 && step % 24 === 0 ? (step ? 15 : 9) : pos + 1 < size ? 3 * rhythm[pos + 1] : cycle
     const length = Math.min(0.86, (((next - (step % cycle)) * B) / 12) * (x > 0.65 ? 0.74 : 1.26))
@@ -324,6 +359,8 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       if (u === undefined) {
         tempoOverride = 0
         band.reset()
+        tune.begin(world, visit)
+        adopted = lastSlot
         previous = null
       }
     } else if (type === 'pin') pattern.pin(u)
@@ -354,11 +391,16 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     tick++
     let t = tick - start
     if ((pending >= 0 && tick % 3 === 0) || (tour && t >= 48 * worldBars)) {
-      world = pending >= 0 ? pending : (world + 1) % changes.length
+      world = pending >= 0 ? pending : (world + 1) % tempos.length
       pending = -1
       start = tick
       t = 0
       visit++
+      tune.begin(world, visit)
+      plan.begin(world, visit)
+      scene = null
+      shop.advance()
+      adopted = lastSlot
       shift = 1
       play(samples.breath, 0.12, 0.87, 0, 0.7, 1.8, 0.01, 0.72, 2)
     }
@@ -367,11 +409,8 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       s = n / 3,
       part = Math.floor(t / 48)
     bar = part
-    const p = part % 8,
-      seq = Math.floor(part / 8) % 6,
-      variant = seq % 2
     if (tick % 12 === 0) {
-      const delta = (tempoOverride || tempos[world]) - bpm
+      const delta = (tempoOverride || tune.tempo(tempos[world])) - bpm
       const slew = tempoOverride ? 4 : 1.5
       bpm += Math.max(-slew, Math.min(slew, delta))
       B = 60 / bpm
@@ -399,8 +438,12 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       }
     }
     if (!n) {
-      const pos = world === 0 ? part % 16 : Math.floor(part / 2) % 16
-      chord = chords[changes[world][pos]]
+      if (part % 2 === 0) learn()
+      chord = tune.chord(part)
+      const before = scene
+      scene = plan.scene(part, tour, y, x)
+      stance = tune.focus(part, x, scene)
+      if (plan.returns(scene, before) && !hold && !release && !fx) welcome()
     }
     if (fx && tick - cut >= fx.length) {
       fx = null
@@ -411,6 +454,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       cut = tick
       cutQueued = false
       bass.stop()
+      upcoming.length = 0
       cutPulse = 1
       cue.spark = 0.88
     }
@@ -443,22 +487,20 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       slicing = !!fx,
       playing = age < chorus
     const energy = clamp(flying ? Math.max(0.82, y) : y)
-    const hits = n % 3 === 0 ? pattern.schedule({ world, bar, slot: s, x, energy, auto: tour, visit }) : 0
+    const hits =
+      n % 3 === 0
+        ? pattern.schedule({ world, bar, slot: s, x, energy, auto: tour, visit, detail: stance.detail })
+        : 0
     const preview = n % 3 === 0 ? band.advance(world, pattern.active) : 0
-    if (flying && age === 0) bass.strike(band.active[1], chord[0], B, 0, 1.07, x, true)
-    const bridge = seq === 2 || seq === 5,
-      gap =
-        !manual &&
-        !preview &&
-        !pattern.locked &&
-        !slicing &&
-        !playing &&
-        !flying &&
-        !hold &&
-        ((p === 7 && variant && n >= 39) || (bridge && p === 3 && n > 35))
+    if (flying && age === 0) bass.strike(band.active[1], chord[0], B, 0, 1.07, x, 0, 4, true)
+    const steady = manual || preview || pattern.locked || slicing || playing || flying || hold
+    const layers = steady ? 31 : plan.lanes(scene, part, n)
+    veil = steady ? 0 : plan.veil(scene, part, n)
+    const gap = layers === 32
+    if (!steady && scene.lifts && part % 4 === 3 && n === 36) drawIn()
     free = !gap
     if (n % 3 === 0) {
-      sounded = gap || slicing ? 0 : hits
+      sounded = gap || slicing ? 0 : hits & layers
       if (preview & 1 && !(sounded & 7) && !slicing) sounded |= s % 4 === 0 ? 1 : 4
       if (preview & 2 && !slicing) sounded |= 8
       if (hold) sounded &= 7
@@ -471,19 +513,15 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       respond()
     }
     if (!gap && !slicing) {
-      if (
-        !hold &&
-        !playing &&
-        !pressed &&
-        !pattern.locked &&
-        !band.muted[0] &&
-        (p === 7 || (p === 3 && energy > 0.7))
-      )
-        drums.detail(pattern.active, bar, n, energy, x)
+      if (!hold && !playing && layers & 6 && !pattern.locked && !band.muted[0]) {
+        const piece = pattern.litter(t)
+        if (piece) drums.litter(currentKit(), piece, energy, x)
+      }
       if (playing && !(manual && triggered)) solo(age)
-      if (!playing || preview & 4 || (manual && triggered)) {
+      if ((!playing && layers & 16) || (manual && triggered)) {
         const duck = (pressed || touch > 0.09 ? 0.23 : 1) * (reply > 0.16 ? 0.47 : 1)
-        ensemble.perform({ bar, chord, x, tick: t, energy, B, n }, !!(preview & 4), duck, manual && triggered)
+        const line = tune.listen(band.active[2], part, n, energy, stance, scene)
+        ensemble.perform({ bar, chord, x, tick: t, energy, B, n, line, scene }, duck, manual && triggered)
       }
     }
     if (manual) {
@@ -494,7 +532,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       up.playTick(B, sample - started, lift, x, chord)
       if (!release && tick % (lift > 0.72 ? 6 : 12) === 0) {
         lit = (lit + 1) % size
-        sung = notes[riff[lit]]
+        sung = pitches[lit]
         lead = 0.76
         ensemble.solo(sung, 0.43 + 0.49 * lift, (riff[lit] - 13) * 0.1, 0.197, true)
       }
@@ -514,37 +552,73 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
     }
   }
 
+  // A cymbal played backwards, cut to end on the downbeat where the band returns.
+  function drawIn() {
+    const seconds = B
+    const from = Math.min(samples.splash.length - 2, Math.floor(seconds * 0.8 * 32000))
+    play(samples.splash, 0.2, -from / (seconds * 32000), -0.15, 0.3, seconds, 0.3 * seconds, 0.004, 2, from)
+  }
+  // The band comes back in after a breakdown.
+  function welcome() {
+    flare = Math.max(flare, 0.6)
+    impact = 1
+    play(samples.splash, 0.12, 0.74, 0.2, 0.42)
+    play(samples.breath, 0.08, 1.1, 0, 0.7, 1.3, 0.01, 0.7, 2, 27100)
+  }
   function currentKit() {
     return kits[band.picked[0] < 0 ? opening[world] : band.picked[0]]
   }
   let style, index, step, strength, dropping
   function weight(row) {
-    if (hitMask & (1 << row)) return 1
-    return (
-      pattern.gain(row) * (pattern.isPinned(row) ? Math.max(0.84, strength) : clamp(0.17 + strength * 1.35))
-    )
+    if (hitMask & (1 << row)) return { level: 1, late: 0 }
+    const stroke = pattern.stroke(row)
+    const push = pattern.isPinned(row) ? Math.max(0.84, strength) : clamp(0.17 + strength * 1.35)
+    return { level: stroke.level * push, late: stroke.late * B * 0.25, split: stroke.split }
+  }
+  function divide(row, { level, late, split }) {
+    if (!split) return
+    drums.split(style, row, split, level, x, B * 0.25, (at, run) => later(late + at, run))
   }
   const kit = {
     kick() {
-      bass.kick(B, dropping ? 1 : weight(0))
+      const { level } = weight(0)
+      bass.kick(B, dropping ? 1 : level)
       if (dropping) return
-      impact = weight(0)
+      impact = level
       drums.kick(style, impact, step)
     },
     snare() {
-      snare = weight(1)
-      if (pattern.active >= 10)
-        play(samples['plate' + (index % 3)], 0.183 * snare, 1.24 - x * 0.57, 0.17, 0.29, 0.34, 0.001, 0.081)
-      else drums.rim(style, snare, step, x, index)
+      const hit = weight(1)
+      const [kind, at, slot, metal] = [style, index, step, pattern.active >= 10]
+      const thrown = !pattern.locked && plan.throws(bar, step)
+      later(hit.late, () => {
+        snare = hit.level
+        if (metal)
+          play(samples['plate' + (at % 3)], 0.183 * snare, 1.24 - x * 0.57, 0.17, 0.29, 0.34, 0.001, 0.081)
+        else drums.rim(kind, snare, slot, x, at, thrown ? 6 : 1)
+      })
+      divide(1, hit)
     },
     hat() {
-      dust = weight(2)
-      if (style === 'helios' || style === 'switchyard' || x > 0.7) cue.clank = dust * 0.83
-      if (pattern.active >= 10) drums.metal(index, dust, x, pattern.active === 11)
-      else drums.air(style, dust, index, x, chord)
+      const hit = weight(2)
+      const [kind, at, active] = [style, index, pattern.active]
+      later(hit.late, () => {
+        dust = hit.level
+        if (kind === 'helios' || kind === 'switchyard' || x > 0.7) cue.clank = dust * 0.83
+        if (active >= 10) drums.metal(at, dust, x, active === 11)
+        else drums.air(kind, dust, at, x, chord)
+      })
+      divide(2, hit)
     },
     bass() {
-      if (!dropping) bass.strike(band.active[1], chord[0], B, index, weight(3), x)
+      if (dropping) return
+      const hit = weight(3)
+      const type = band.active[1]
+      const [at, root, shift] = [index, chord[0], tune.bass(type, bar, step, scene.beatLed)]
+      // The filter opens as the section does.
+      const open = clamp(x + 0.35 * (scene.glow - 0.4))
+      const gap = pattern.gap(3)
+      later(hit.late, () => bass.strike(type, root, B, at, hit.level, open, shift, gap))
     },
   }
   function playStep(slot, energy, isDrop) {
@@ -565,10 +639,12 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       if (sample >= nextTick) {
         rhythmGrid()
         clock += (B * rate) / 12
-        const delay = (tick + 1) % 6 === 3 ? B * 0.25 * pattern.style.swing * (0.4 + 0.6 * x) * rate : 0
+        const delay = (tick + 1) % 6 === 3 ? B * 0.25 * pattern.swing * (0.4 + 0.6 * x) * rate : 0
         nextTick = Math.round(clock + delay)
       }
+      while (upcoming.length && sample >= upcoming[0].at) upcoming.shift().run()
       if (!(sample % 128)) {
+        shop.work()
         control()
         if (lead < 1e-8) lead = 0
         if (touch < 1e-8) touch = 0
@@ -585,7 +661,7 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       x += (tx - x) * 45 * w
       y += (ty - y) * 41 * w
       lift += hold ? (1 - lift) * 1.28 * w : -lift * (flare > 0.95 ? 640 : 16) * w
-      gate += ((free ? 1 : 0.39) - gate) * (free ? 96 : 26) * w
+      gate += ((free ? 1 : 0.1) - gate) * (free ? 96 : 38) * w
       cutPulse -= cutPulse * 13 * w
       touch -= touch * 6 * w
       impact -= impact * 11 * w
@@ -597,14 +673,17 @@ export function score(rate, samples, seed, send, first = 0, tour = false) {
       flare -= flare * 2.7 * w
       shift -= shift * 1.92 * w
       lead -= lead * 6.4 * w
+      beatLevel += (scene.beat - beatLevel) * 30 * w
+      tuneLevel += (scene.tune - tuneLevel) * 8 * w
+      veiled += (veil - veiled) * 40 * w
       pump += (1 - impact * 0.64 - pump) * 670 * w
       const bed = gate * (1 - lift * 0.81) * (0.65 + 0.32 * clamp(y * 3)) * (fx ? 0.49 : 1),
-        backing = (bed + (1 - gate) * 0.44) * pump,
-        drum = gate * (1 - lift * 0.95)
+        backing = (bed + (1 - gate) * 0.44) * pump * tuneLevel,
+        drum = gate * (1 - lift * 0.95) * beatLevel
       band.smooth(285 * w)
-      const channels = pool.mix(drum, backing, pump, lift, band.levels)
+      const channels = pool.mix(drum, backing, pump, lift, band.levels, veiled)
       let { left, right, wetL, wetR } = channels
-      const low = bass.render() * bed * band.levels[1]
+      const low = 0.74 * bass.render() * bed * band.levels[1]
       left += low
       right += low
       if (send) meter.feed(channels.beat, low, channels.music)
