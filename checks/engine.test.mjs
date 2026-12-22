@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sequencer, grooves } from '../src/audio/pattern.js'
+import { sequencer } from '../src/audio/pattern.js'
+import { grooves } from '../src/audio/beats.js'
+import { drummer } from '../src/audio/rhythm.js'
 import { captureCalls } from '../src/audio/calls.js'
+import { hooks as tunes } from '../src/audio/hooks.js'
+import { changes, chords } from '../src/audio/harmony.js'
+import { form } from '../src/audio/form.js'
+import { composer, friction } from '../src/audio/composer.js'
 import { score } from '../src/audio/score.js'
 import { choices, hooks } from '../src/audio/parts.js'
 import { breakDeck } from '../src/audio/breaks.js'
@@ -38,8 +44,9 @@ test('a pinned, reversed row keeps its odd length across a scene change', () => 
 })
 
 test('each groove can go quiet, can play four parts and stays bounded out on the right', () => {
-  for (let i = 0; i < grooves.length; i++) {
-    const seq = sequencer(19)
+  for (let n = 0; n < grooves.length * 12; n++) {
+    const i = n % grooves.length
+    const seq = sequencer(19 + n)
     seq.select(i)
     let middle = 0,
       right = 0,
@@ -72,7 +79,97 @@ test('all seven cuts play before one repeats, even across a reshuffle', () => {
   }
 })
 
+function writeSet(seed, world, bars = 8) {
+  const tune = composer(seed)
+  const drums = sequencer(seed)
+  tune.begin(world, 0)
+  const melody = [],
+    beat = [],
+    harmony = []
+  for (let bar = 0; bar < bars; bar++) {
+    harmony.push(tune.chord(bar))
+    for (let slot = 0; slot < 16; slot++) {
+      melody.push(tune.listen(world, bar, slot * 3, 0.8).lead)
+      beat.push(drums.schedule({ world, bar, slot, x: 0.4, energy: 0.8, auto: true }))
+    }
+  }
+  return { melody, beat, harmony }
+}
+
+test('seeds choose different tunes and beats, a hook comes back unchanged, and a seed repeats its set', () => {
+  const tunes = new Set(),
+    beats = new Set()
+  for (let world = 0; world < 8; world++)
+    for (let seed = 1; seed <= 20; seed++) {
+      const set = writeSet(seed, world)
+      assert.deepEqual(writeSet(seed, world), set)
+      const phrase = (from) => set.melody.slice(from * 32, from * 32 + 32)
+      assert(new Set(phrase(0).filter(Boolean)).size > 1, 'one-note tune in world ' + world)
+      assert.deepEqual(phrase([1, 2].find((n) => phrase(n).join() === phrase(0).join())), phrase(0))
+      tunes.add(world + set.melody.join() + set.harmony.join())
+      beats.add(world + set.beat.join())
+    }
+  assert(tunes.size > 60, tunes.size + ' tunes')
+  assert(beats.size > 155, beats.size + ' beats')
+})
+
+test('dragging up fills the beat in, dragging right breaks it up', () => {
+  let quiet = 0,
+    busy = 0,
+    tight = 0,
+    split = 0
+  for (let seed = 1; seed <= 12; seed++)
+    for (let world = 0; world < 8; world++) {
+      const drums = sequencer(seed)
+      for (let n = 0; n < 128; n++) {
+        const at = { ...position(n, world), x: 0.2 }
+        const hits = (energy) =>
+          drums
+            .schedule({ ...at, energy })
+            .toString(2)
+            .replaceAll('0', '').length
+        quiet += hits(0.35)
+        busy += hits(0.9)
+        const splits = (x) => {
+          drums.schedule({ ...at, energy: 0.8, x })
+          return !!drums.stroke(1).split + !!drums.stroke(2).split
+        }
+        tight += splits(0.1)
+        split += splits(0.95)
+      }
+    }
+  assert(busy > quiet * 1.4, busy + ' hits against ' + quiet)
+  assert(split > tight * 1.8, split + ' splits against ' + tight)
+})
+
 const bank = makeBank()
+test('a phrase played on the stage becomes the melody at the next pair of bars', () => {
+  const rhythm = [0, 2, 6, 10]
+  function hear(tapped) {
+    let frame
+    const synth = score(16000, bank, 205, (f) => (frame = f))
+    const l = new Float32Array(128),
+      r = l.slice()
+    const lead = new Set()
+    let next = 0
+    while (!frame || frame.tick < 48 * 3) {
+      const step = frame ? frame.tick / 3 - 16 : -1
+      if (tapped && next < 4 && step >= rhythm[next]) {
+        synth.command(['on', 0.2 + 0.2 * next, 0.5])
+        synth.command(['off'])
+        next++
+      }
+      synth.audio(l, r)
+      const at = Math.floor(frame.tick / 3) - 32
+      if (at >= 0 && at < 16 && frame.phrase.some((name) => name === 'thread' || name === 'fold'))
+        lead.add(at)
+    }
+    return [...lead]
+  }
+  assert.deepEqual(hear(true), rhythm)
+  assert.notDeepEqual(hear(false), rhythm)
+})
+
 test('a take with a tempo change, a build and edited rows replays and exports sample-for-sample', () => {
   const rate = 44100
   const take = { seed: 332, first: 0, tour: true, events: [], length: 0 }
@@ -173,6 +270,7 @@ test('bass and melody pairs play full phrases with finite PCM, including fractio
     for (let song = 0; song < hooks.length; song++) {
       const patch = [(b * 7 + song) % grooves.length, b, song]
       synth.command(['remix', patch])
+      if (song === 1) synth.command(['trigger', 'orbit', [73]])
       let peak = 0
       for (let i = 0; i < rate * 6; i += 128) {
         synth.audio(left, right)
@@ -220,7 +318,7 @@ test('each displayed call triggers on the next sixteenth', () => {
   advance()
   for (const [id, program] of hooks.entries()) {
     synth.command(['part', 2, id])
-    const calls = captureCalls(program)
+    const calls = captureCalls(program, id)
     const shown = Array.from(program.toString().matchAll(/play\.(\w+)\(/g), (m) => m[1])
     assert.deepEqual(Object.keys(calls).sort(), shown.sort())
     for (const [name, notes] of Object.entries(calls)) {
@@ -286,5 +384,92 @@ test('each world has a distinct kick, backbeat, hat and playable lead across ban
         assert.notDeepEqual(audio, other, 'duplicate ' + action + ' in world ' + first)
       heard.push(audio)
     }
+  }
+})
+
+test('a set has thin and full sections, and dragging up or right keeps the band in', () => {
+  const thin = new Set()
+  for (let seed = 1; seed <= 24; seed++) {
+    const plan = form(seed)
+    plan.begin(seed % 8, 0)
+    let kicks = 0,
+      story = ''
+    for (let bar = 0; bar < 64; bar++) {
+      const scene = plan.scene(bar, false, 0.6, 0.4)
+      const kick = plan.lanes(scene, bar, 0) & 1
+      kicks += kick
+      story += kick
+      if (bar > 3) {
+        assert(plan.lanes(plan.scene(bar, false, 0.9, 0.4), bar, 0) & 1)
+        assert(plan.lanes(plan.scene(bar, false, 0.6, 0.9), bar, 0) & 1)
+      }
+    }
+    assert(kicks > 40 && kicks < 60, `seed ${seed} has ${kicks} bars with a kick`)
+    thin.add(story)
+  }
+  assert(thin.size > 4)
+})
+
+test('every written tune is distinct, suits its world and gets its turn to open a set', () => {
+  const lead = [0, 1, 2, 3, 7, 4, 5, 6]
+  for (let world = 0; world < 8; world++) {
+    const song = tunes[lead[world]]
+    assert.equal(new Set(song.map((hook) => JSON.stringify(hook.a))).size, song.length)
+    for (const [i, hook] of song.entries()) {
+      const rub = Math.min(...changes[world].map((loop) => friction(hook, loop)))
+      assert(rub < 1.7, `tune ${i} in world ${world} clashes with every loop: ${rub}`)
+    }
+    const heard = new Set()
+    for (let seed = 1; seed <= 200; seed++) {
+      const tune = composer(seed)
+      tune.begin(world, 0)
+      const opening = (from) => {
+        const line = []
+        for (let s = 0; s < 32; s++)
+          line.push(tune.listen(lead[world], from + (s >> 4), (s % 16) * 3, 0.6).lead)
+        return line.join()
+      }
+      heard.add(opening(0))
+      assert.notEqual(opening(0), opening(32))
+    }
+    assert.equal(heard.size, song.length)
+  }
+})
+
+test('every progression is well formed, gets used, and the middle section changes it', () => {
+  for (const chord of chords) {
+    assert.equal(chord.length, 6)
+    assert(chord[0] >= 25 && chord[0] < 40)
+    for (let i = 1; i < 6; i++) assert(chord[i] > chord[i - 1])
+  }
+  for (let world = 0; world < 8; world++) {
+    const all = changes[world].map((loop) => loop.join())
+    assert.equal(new Set(all).size, all.length)
+    const used = new Set()
+    for (let seed = 1; seed <= 400; seed++) {
+      const tune = composer(seed)
+      tune.begin(world, 0)
+      const [main, middle] = [0, 32].map((from) =>
+        [0, 2, 4, 6].map((bar) => chords.indexOf(tune.chord(from + bar))).join(),
+      )
+      assert.notEqual(main, middle)
+      used.add(main).add(middle)
+    }
+    assert.deepEqual([...used].sort(), all.sort())
+  }
+})
+
+test('every written beat gets its turn, and the middle section moves to another one', () => {
+  for (const [style, { name, beats }] of grooves.entries()) {
+    const text = beats.map((beat) => JSON.stringify(beat.parts))
+    assert.equal(new Set(text).size, beats.length, name)
+    const main = (seed, bar) => drummer(seed, grooves).written(style, bar)
+    const used = new Set()
+    for (let seed = 1; seed <= 200; seed++) {
+      used.add(main(seed, 0))
+      assert.notEqual(main(seed, 0), main(seed, 32))
+      assert.equal(main(seed, 0), main(seed, 48))
+    }
+    assert.equal(used.size, beats.length, name)
   }
 })

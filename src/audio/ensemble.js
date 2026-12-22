@@ -1,7 +1,12 @@
 import { melodies } from './parts.js'
 
-export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts }) {
-  let chord, bar, beat, x, gain, tick, energy
+export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts, shop }) {
+  let chord, bar, beat, gain, tick, energy
+  let x = 0.32
+  let level = 1,
+    span = 0,
+    high = false,
+    glow = 0
   const recent = []
   const side = (i) => Math.sin(i * 2.39 + 0.2) * 0.58
   const speed = (m, base = 61) => pitch(m - base + tuning(m))
@@ -12,7 +17,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     const from = Math.min(sample.length - 2, Math.floor(reverse * 32000))
     play(
       sample,
-      vol * gain,
+      0.78 * vol * gain * level,
       reverse ? -ratio : ratio,
       pan,
       wet,
@@ -22,6 +27,23 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       1,
       from,
     )
+  }
+  const other = (role) => (role === 'struck' ? 'sustained' : 'struck')
+  const own = () => melodies[parts.active[2]].role
+  // Plays this visit's instrument. Brightness and level lean towards its bright version.
+  function made(role, amp, ratio, pan, wet, len, attack, bus) {
+    const { dark, bright } = shop.now[role]
+    const mix = Math.min(1, Math.max(0, 1.05 * x + 0.3 * glow - 0.04))
+    const release = Math.min(0.16, len * 0.35)
+    play(dark, amp * (1 - 0.75 * mix), ratio, pan, wet, len, attack, release, bus)
+    if (mix > 0.08) play(bright, amp * mix * 0.8, ratio, pan, wet, len, attack, release, bus)
+  }
+  function sung(role, m, vol, beats, pan, wet = 0.42) {
+    const attack = role === 'struck' ? 0.002 : 0.012
+    // A lead note lasts until the next one, so the line stays connected.
+    const len = Math.max(beats, Math.min(4, span * 1.06)) * beat
+    made(role, vol * gain * level, speed(m), pan, wet, len, attack, 1)
+    if (high) made(other(role), vol * gain * 0.24, 2 * speed(m), -2 * pan, 0.6, len, 0.01, 1)
   }
   function velvet(i, level, len, attack = 0.007) {
     key('velvet' + (i % 2), chord[i], level, len, side(i), 0.46, attack, 49)
@@ -38,17 +60,41 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     drift(i, 0.175, len, pan)
     key('stream1', chord[i] + 12, 0.065, len, -pan, 0.84, 0.31)
   }
-  function synth(i, open, duration) {
-    key(open ? 'open' : 'acid', chord[i], open ? 0.151 : 0.124, duration, side(i) * 0.49, 0.22, 0.003, 37)
+  function synth(m, open, duration) {
+    key(open ? 'open' : 'acid', m, open ? 0.151 : 0.124, duration, 0.12, 0.2, 0.003, 37)
   }
   const phrases = {
+    // The chord, crossfading into the next one.
+    hold(beats) {
+      const len = beats * beat + 0.9
+      for (const [i, pan] of [
+        [2, -0.55],
+        [3, 0.2],
+        [4, 0.6],
+        [5, -0.2],
+      ]) {
+        const vol = (i === 5 ? 0.036 : 0.052) * gain * (0.8 + 0.4 * glow)
+        play(shop.now.bed.dark, vol, speed(chord[i]), pan, 0.5, len, 0.5, 0.9, 1)
+      }
+    },
+    weave(m) {
+      made(
+        'struck',
+        0.105 * gain * (0.75 + 0.5 * glow),
+        speed(m),
+        side(tick / 3) * 0.9,
+        0.68,
+        0.7 * beat,
+        0.002,
+        1,
+      )
+    },
     bloom(top, beats) {
       key('bloom', chord[2], 0.123, beats, -0.56, 0.47, 0.025)
       key('bloom', chord[top] + 0.05, 0.137, beats * 0.88, 0.51, 0.57, 0.048)
     },
     bell(m, beats) {
-      key(melodies[parts.active[2]].key, m, 0.18, beats, side(m), 0.51)
-      key('fold1', m, 0.089, 0.39, -side(m), 0.35)
+      sung(own(), m, 0.24, beats, 0.12, 0.5)
     },
     suspend(i) {
       key('stream0', chord[i], 0.112, 6.8, -0.52, 0.6, 0.17)
@@ -56,17 +102,26 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       velvet(3, 0.112, 2.4)
       velvet(4, 0.086, 1.8)
     },
+    // A wide stack of saws. It opens with the performer's brightness.
+    gloss(i, beats) {
+      for (const n of [1, i, 5]) {
+        key('gloss' + (n % 2), chord[n], 0.085 + 0.05 * x, beats, side(n), 0.38, 0.006, 49)
+      }
+      key('gloss1', chord[i] + 12, 0.028 + 0.07 * x * x, beats * 0.7, -side(i), 0.5, 0.004, 49)
+    },
+    breathe(m) {
+      sung('struck', m, 0.12, 1.4, side(m) * 0.7, 0.74)
+    },
     halo(m) {
       key('stream2', m, 0.121, 3.2, 0.58, 0.63, 0.24)
       key('stream0', m - 5.01, 0.096, 3.42, -0.67, 0.69, 0.34)
     },
     thread(m, long) {
-      key('veil0', m, long ? 0.24 : 0.195, long ? 1.64 : 0.79, 0.19, 0.52, 0.012)
-      key('tine', m, 0.17 + 0.08 * x, long ? 1.36 : 0.66, -0.12, 0.39, 0.004)
+      sung('struck', m, 0.27, long ? 1.7 : 0.8, -0.08)
+      if (long) key('veil0', m, 0.1, 1.64, 0.19, 0.52, 0.02)
     },
     shadow(m) {
-      key('veil2', m, 0.18, 2.16, -0.46, 0.66, 0.063)
-      key('felt', m, 0.114, 0.62, -0.26, 0.51, 0.006)
+      sung(other(own()), m, 0.12, 1.5, -0.4, 0.72)
     },
     current(i) {
       drift(i, 0.185, 4.7, -0.46)
@@ -99,7 +154,7 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       )
     },
     pluck(m, k) {
-      key('pool', m - (bar % 8 > 4 && k % 2 ? 12 : 0), k % 3 ? 0.166 : 0.21, 0.91, side(k), 0.58)
+      sung('struck', m, k % 3 ? 0.27 : 0.33, 0.91, side(k) * 0.6, 0.55)
     },
     orbit(m) {
       key('fold4', m + 0.143, 0.107, 0.42, 0.63, 0.74, 0.031, 61, 0.145)
@@ -176,24 +231,24 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       key('mouth0', chord[i] + 12, 0.205, 0.72, -0.26, 0.46, 0.045, 61, 0.35)
     },
     vowel(m) {
-      key('sigh1', m, 0.218, 0.58, 0.17, 0.32)
-      key('talk', m, 0.129, 0.46, -0.22, 0.43, 0.012)
+      sung('sustained', m, 0.31, 1.1, 0.1, 0.34)
     },
     bite(m) {
-      key('sigh0', m + 0.11, 0.198, 0.37, -0.27, 0.21)
+      sung('struck', m, 0.31, 0.6, -0.1, 0.26)
     },
     suck(m) {
       key('sigh2', m, 0.164, 0.66, 0.29, 0.45, 0.032, 61, 0.31)
     },
-    accent(i) {
-      synth(i, true, 0.43)
-      key('relay', chord[i] + 12, 0.069 + 0.043 * x, 0.38, -side(i), 0.28)
+    accent(m) {
+      synth(m, true, 0.6)
+      sung('struck', m, 0.13, 0.7, -0.14, 0.3)
     },
-    squelch(i) {
-      synth(i, x > 0.56, 0.18)
+    squelch(m) {
+      synth(m, x > 0.56, 0.3)
+      sung('struck', m, 0.09, 0.3, -0.14, 0.2)
     },
-    mute(i) {
-      synth(i, false, 0.21)
+    mute(m) {
+      synth(m, false, 0.18)
     },
     ring(i) {
       key('fold4', chord[i], 0.186, 0.39, -0.27, 0.49)
@@ -203,14 +258,14 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     },
     flight(m, turn) {
       const pan = side(turn + 1) * 0.43
-      key('veil2', m, 0.24, turn === 1 ? 0.73 : 2.25, pan, 0.72, 0.017)
-      key('kite', m, 0.152, 1.5, 0.12, 0.59, 0.003)
+      sung('sustained', m, 0.27, 2.1, pan * 0.5, 0.62)
+      key('veil2', m, 0.09, 2.25, -pan, 0.76, 0.03)
     },
     double(m) {
-      key('felt', m, 0.173, 0.62, 0.54, 0.33)
+      sung('struck', m, 0.13, 0.9, 0.4, 0.7)
     },
     skip(m) {
-      key('fold4', m, 0.149, 0.44, -0.36, 0.64, 0.004)
+      sung('sustained', m, 0.24, 0.7, -0.1, 0.55)
     },
     splice(m) {
       key('sigh2', m, 0.136, 1.31, 0.23, 0.51, 0.037, 61, 0.41)
@@ -253,8 +308,13 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
       }
     }
   }
-  function perform(context, preview, duck, manual) {
-    ;({ chord, bar, x, tick, energy } = context)
+  function perform(context, duck, manual) {
+    let line
+    ;({ chord, bar, x, tick, energy, line } = context)
+    // Brightness follows the section, with a slow sway of its own.
+    const sway = 0.5 - 0.5 * Math.cos((Math.PI * tick) / 384)
+    glow += (0.65 * context.scene.glow + 0.35 * sway - glow) * 0.03
+    span = high = 0
     beat = context.B
     while (recent.length && (tick < recent[0].tick || tick - recent[0].tick >= 3)) recent.shift()
     gain = duck * (0.99 + energy * 0.22)
@@ -262,26 +322,17 @@ export function createEnsemble({ samples, play, pitch, tuning, grain, cue, parts
     if (manual) {
       energy = 1
       gain = 1.09
+      level = 1
       band[manual[0]](...manual[1])
-    } else song(preview ? 0 : context.n, preview ? 0 : bar, band)
+    } else {
+      level = line.level
+      span = line.span
+      high = line.high
+      song(context.n, bar, band, line)
+    }
   }
   function solo(m, amp, pan, len, manual) {
-    const type = parts.active[2]
-    const instrument = melodies[type]
-    const rate = speed(m)
-    const bus = manual ? 2 : 3
-    if (type === 3 || type === 6) play(samples.felt, amp * 0.164, rate, pan, 0.51, len, 0.002, 0.048, bus)
-    play(
-      samples[instrument.key],
-      amp * instrument.level,
-      rate,
-      pan,
-      manual ? 0.58 : 0.34,
-      len,
-      0.003,
-      Math.min(0.12, len * 0.35),
-      bus,
-    )
+    made(own(), amp * 0.27, speed(m), pan, manual ? 0.58 : 0.34, len, 0.003, manual ? 2 : 3)
   }
   return {
     perform,

@@ -1,11 +1,4 @@
 const tau = Math.PI * 2
-const intervals = [
-  [0, 0, 0, 7, 0, 12, 0, 0],
-  [0, 12, 0, 7, 0, 0, -5, 0],
-  [0, 7, 0, 0, 0, 0, 12, 0],
-  [0, 0, 12, 0, 7, 0, 0, -5],
-  [0, 12, 0, 7, 0, 12, 0, 0],
-]
 
 export function lowEnd(rate, pitch) {
   let phase = 0,
@@ -29,9 +22,8 @@ export function lowEnd(rate, pitch) {
     last = 0
   const w = 1 / rate
   const { sin, floor } = Math
-  function strike(type, root, beat, index, strength, x, drop = false) {
+  function strike(type, root, beat, index, strength, x, shift = 0, drop = false) {
     kind = type
-    const shift = drop || index % 16 < 4 || kind === 0 ? 0 : intervals[kind][(index + floor(index / 16)) % 8]
     let m = root + shift
     if (m < 25) m += 12
     if (m > 42) m -= 12
@@ -46,7 +38,7 @@ export function lowEnd(rate, pitch) {
     }
     const accent = index % 4 === 2 || index % 4 === 0
     const gate = [0.54, 0.34, 0.69, 0.34, 0.52, 0.32, 0.47, 0.29][index % 8]
-    const duration = [gate, 1.39, 1.31, 0.51, 0.61][kind]
+    const duration = [gate, 0.94, 0.9, 0.46, 0.52][kind]
     remaining = beat * rate * (drop ? 1.31 : duration * (accent ? 1 : 0.83))
     amount = 0.19 + x * 0.57 + (accent ? 0.18 : 0) + gate * 0.19
     velocity = strength * [0.296, 0.233, 0.297, 0.276, 0.211][kind] * (shift ? 0.83 : 1) * (accent ? 1 : 0.86)

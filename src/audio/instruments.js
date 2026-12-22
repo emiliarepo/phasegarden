@@ -107,4 +107,34 @@ export function instruments(sound, noise, hz, resonator) {
     },
     0.38,
   )
+
+  // Gloss. Seven saws spread around C#3, two octaves of air above them, one sound for each side.
+  for (let side = 0; side < 2; side++) {
+    const root = f / 2 / hz
+    const detune = [-0.0108, -0.0061, -0.0024, 0, 0.0027, 0.0066, 0.0112]
+    const phases = detune.map((_, i) => (0.37 * i * (side + 1.7)) % 1)
+    let low = 0,
+      dark = 0
+    sound(
+      'gloss' + side,
+      2.8,
+      (t) => {
+        let stack = 0
+        for (let i = 0; i < 7; i++) {
+          const step = root * (1 + detune[i] * (side ? -1.07 : 1)) * (i % 3 === 2 ? 2 : 1)
+          let p = phases[i] + step
+          if (p >= 1) p -= 1
+          phases[i] = p
+          // Round off the jump so the saw stays clean when it is played high.
+          const edge = p < step ? 1 - (1 - p / step) ** 2 : p > 1 - step ? 1 - (1 - (1 - p) / step) ** 2 : 1
+          stack += (2 * p - 1) * edge * (i === 3 ? 1.3 : 0.8)
+        }
+        const open = 0.16 + 0.62 * exp(-t * 3.4)
+        low += open * (stack - low)
+        dark += 0.024 * (low - dark)
+        return tanh(0.42 * (low - dark)) * (1 - exp(-t * 260)) * exp(-t * 0.9)
+      },
+      0.4,
+    )
+  }
 }

@@ -23,9 +23,9 @@ async function bundle(entry, define = {}) {
 
 const app = await bundle('app', {
   PROGRAMS: JSON.stringify(
-    [pulse, ...hooks].map((fn) => ({
+    [pulse, ...hooks].map((fn, i) => ({
       source: fn.toString(),
-      calls: fn === pulse ? null : captureCalls(fn),
+      calls: i ? captureCalls(fn, i - 1) : null,
     })),
   ),
   WORLD_STILLS: JSON.stringify(

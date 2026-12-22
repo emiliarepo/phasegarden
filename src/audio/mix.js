@@ -1,5 +1,6 @@
 export function createMix(rate, B, tapeL, tapeR) {
   const toneFilter = 1 - Math.exp((-2 * Math.PI * 765) / rate)
+  const airFilter = 1 - Math.exp((-2 * Math.PI * 3400) / rate)
   const mask = tapeL.length - 1
   const clamp = (x) => Math.min(1, Math.max(0, x))
   const delayL = new Float32Array(rate),
@@ -40,6 +41,8 @@ export function createMix(rate, B, tapeL, tapeR) {
     peak = 0,
     bodyL = 0,
     bodyR = 0,
+    airL = 0,
+    airR = 0,
     lowL = 0,
     lowR = 0,
     heldL = 0,
@@ -94,16 +97,18 @@ export function createMix(rate, B, tapeL, tapeR) {
     right = lowR + grip * (heldR - lowR)
     bodyL += toneFilter * (left - bodyL)
     bodyR += toneFilter * (right - bodyR)
-    left += 0.53 * (left - bodyL)
-    right += 0.53 * (right - bodyR)
+    airL += airFilter * (left - airL)
+    airR += airFilter * (right - airR)
+    left = 0.92 * left + 0.95 * (left - bodyL) + (0.15 + 0.5 * x) * (left - airL)
+    right = 0.92 * right + 0.95 * (right - bodyR) + (0.15 + 0.5 * x) * (right - airR)
     dcL = left - lastL + dcL * 0.998
     dcR = right - lastR + dcR * 0.998
     lastL = left
     lastR = right
-    const pre = 1.065
+    const pre = 1.22
     const level = Math.max(Math.abs(dcL), Math.abs(dcR))
     peak = Math.max(level, peak - peak * 7 * w)
-    const comp = pre / (1 + Math.max(0, peak - 0.55) * 0.615)
+    const comp = pre / (1 + Math.max(0, peak - 0.7) * 0.5)
 
     gateLP += (hush - gateLP) * 404 * w
     let L = 0.9 * Math.tanh(dcL * comp) * gateLP,

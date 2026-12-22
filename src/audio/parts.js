@@ -1,15 +1,15 @@
-import { grooves } from './pattern.js'
+import { grooves } from './beats.js'
 import { silk, ripple, rust, choir, cutup, coil, haze, ghost } from './programs.js'
 
 export const melodies = [
-  { name: 'Silk', play: silk, key: 'tine', level: 0.236 },
-  { name: 'Ripple', play: ripple, key: 'pool', level: 0.258 },
-  { name: 'Rust', play: rust, key: 'alloyBell', level: 0.242 },
-  { name: 'Choir', play: choir, key: 'reedChoir', level: 0.282 },
-  { name: 'Cut-up', play: cutup, key: 'talk', level: 0.177 },
-  { name: 'Coil', play: coil, key: 'relay', level: 0.211 },
-  { name: 'Haze', play: haze, key: 'rime', level: 0.253 },
-  { name: 'Ghost', play: ghost, key: 'kite', level: 0.211 },
+  { name: 'Silk', play: silk, role: 'struck' },
+  { name: 'Ripple', play: ripple, role: 'struck' },
+  { name: 'Rust', play: rust, role: 'struck' },
+  { name: 'Choir', play: choir, role: 'sustained' },
+  { name: 'Cut-up', play: cutup, role: 'struck' },
+  { name: 'Coil', play: coil, role: 'struck' },
+  { name: 'Haze', play: haze, role: 'sustained' },
+  { name: 'Ghost', play: ghost, role: 'sustained' },
 ]
 export const hooks = melodies.map((m) => m.play)
 export const choices = [

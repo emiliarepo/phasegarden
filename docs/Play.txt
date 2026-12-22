@@ -3,7 +3,11 @@ PHASE GARDEN
 Open Phase Garden.html. Tap the art to start playing or choose Autopilot.
 
 Tap anywhere to play a note. Hear it return two bars later.
-Drag up for energy, down to thin the beat, right to brighten, left to soften.
+Play four or more and the band takes them up as its melody for 16 bars.
+Drag up for energy, down to thin the beat. Drag right to brighten the sound
+and break the rhythm up, left to soften and steady it.
+Each new set picks a tune and chords, builds its own instruments, and draws
+its own beat, key and tempo.
 Hold still to build. Release to put your last few notes in the lead.
 
 Break cuts into the beat. Seven cuts cycle in a shuffled order.
